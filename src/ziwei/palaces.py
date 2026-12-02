@@ -84,31 +84,33 @@ def effective_month(month: int, day: int, is_leap: bool, policy: LeapMonthPolicy
 
 
 class PalaceName(StrEnum):
-  """十二宫名，按《安十二宫例》顺序；现代常用名作中文别名。"""
+  """十二宫名，按《安十二宫例》顺序；显示夫妻、交友，书中妻妾、奴仆保留为别名。"""
 
   MINGGONG = "命宫"
   XIONGDI = "兄弟"
-  QIQIE = "妻妾"
+  FUQI = "夫妻"
   ZINV = "子女"
   CAIBO = "财帛"
   JIE = "疾厄"
   QIANYI = "迁移"
-  NUPU = "奴仆"
+  JIAOYOU = "交友"
   GUANLU = "官禄"
   TIANZHAI = "田宅"
   FUDE = "福德"
   FUMU = "父母"
+  QIQIE = FUQI
+  NUPU = JIAOYOU
   命宫 = MINGGONG
   兄弟 = XIONGDI
-  妻妾 = QIQIE
-  夫妻 = QIQIE
+  夫妻 = FUQI
+  妻妾 = FUQI
   子女 = ZINV
   财帛 = CAIBO
   疾厄 = JIE
   迁移 = QIANYI
-  奴仆 = NUPU
-  仆役 = NUPU
-  交友 = NUPU
+  交友 = JIAOYOU
+  奴仆 = JIAOYOU
+  仆役 = JIAOYOU
   官禄 = GUANLU
   事业 = GUANLU
   田宅 = TIANZHAI
@@ -193,7 +195,7 @@ def palace_dizhi(minggong: Dizhi, name: PalaceName) -> Dizhi:
 def twelve_palaces(minggong: Dizhi, year_tiangan: Tiangan) -> tuple[Palace, ...]:
   """十二宫，自命宫起逆排；宫干由五虎遁定寅宫干后顺十天干排布。
 
-  返回顺序为命宫、兄弟、妻妾、子女、财帛、疾厄、迁移、奴仆、官禄、田宅、福德、父母。
+  返回顺序为命宫、兄弟、夫妻、子女、财帛、疾厄、迁移、交友、官禄、田宅、福德、父母。
   """
   if not isinstance(minggong, Dizhi):
     raise TypeError("命宫须为 Dizhi 成员")

@@ -201,6 +201,8 @@ YEAR_GANZHI: Final[tuple[tuple[int, Ganzhi], ...]] = tuple(
 )
 """1984起的一个纪年周期，由六十甲子定义生成。"""
 
+_MAX_GANZHI_YEAR: Final = 9999
+
 
 def year_ganzhi(ganzhi_year: int) -> Ganzhi:
   """查已确定纪年编号的干支；接受1至9999，不判断出生时刻应属哪一年。
@@ -211,8 +213,8 @@ def year_ganzhi(ganzhi_year: int) -> Ganzhi:
     raise TypeError(
       "干支纪年编号不接受 bool" if isinstance(ganzhi_year, bool) else "干支纪年编号须为整数"
     )
-  if not 1 <= ganzhi_year <= 9999:
-    raise ValueError("干支纪年编号须在1至9999之间")
+  if not 1 <= ganzhi_year <= _MAX_GANZHI_YEAR:
+    raise ValueError(f"干支纪年编号须在1至{_MAX_GANZHI_YEAR}之间")
   return YEAR_GANZHI[(ganzhi_year - YEAR_GANZHI[0][0]) % len(YEAR_GANZHI)][1]
 
 

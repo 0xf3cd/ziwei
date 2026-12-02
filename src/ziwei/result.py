@@ -1,6 +1,6 @@
 """把已有命盘的读数存为结果记录，并与JSON文本互转。
 
-结果只含读数，不含出生资料、口径、所选表、规则标识或版本，需要留存时由调用方另行保存。
+结果只含读数，不保存原始出生记录、口径、所选表、规则标识或版本，需要留存时由调用方另行保存。
 读取只核结果内部的引用与重复读数，不调用历法，也不按现行规则重算，规则日后修正时旧结果
 仍可读回。
 """
@@ -8,7 +8,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import MISSING, dataclass, fields, is_dataclass
 from enum import Enum
 from functools import cache
@@ -16,7 +16,6 @@ from itertools import pairwise
 from types import UnionType
 from typing import (
   TYPE_CHECKING,
-  Literal,
   TypeAlias,
   TypeVar,
   cast,
@@ -28,7 +27,7 @@ from typing import (
 from ziwei.brightness import BrightnessLevel
 from ziwei.bureau import WuxingJu
 from ziwei.decades import Direction
-from ziwei.ganzhi import Dizhi, Ganzhi, Tiangan
+from ziwei.ganzhi import _MAX_GANZHI_YEAR, Dizhi, Ganzhi, Tiangan, year_ganzhi
 from ziwei.palaces import PalaceName
 from ziwei.stars import Star
 
@@ -193,16 +192,13 @@ class ResultDecade:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ResultDecades:
-  """十二大限：行运方向、年龄计法，以及按起限先后排列的各限。"""
+  """十二大限的行运方向，以及按起限先后排列的各限；年龄均为虚岁。"""
 
   direction: Direction
-  age_convention: Literal["虚岁"]
   periods: tuple[ResultDecade, ...]
 
   def __post_init__(self) -> None:
     _check(self.direction, Direction, "direction")
-    if self.age_convention != "虚岁":
-      raise ValueError("age_convention: 大限年龄只用虚岁")
     periods = _items(self.periods, ResultDecade, "periods")
     if len(periods) != len(Dizhi):
       raise ValueError(f"periods: 须有12限，实际{len(periods)}限")
@@ -448,31 +444,75 @@ def _check_sihua_stars(sihua: ResultSihua, placed: set[Star], path: str) -> None
       raise ValueError(f"{path}.{field}: 须是本结果星位中的星")
 
 
+def iter_yunxian(
+  chart: ZiweiChart, *, tongxian_boundary: TongxianBoundary
+) -> Iterator[ResultYunxian]:
+  """逐岁读取运限，从虚岁1到盘内末限终止虚岁，包含两端。
+
+  tongxian_boundary决定童限是否包含首大限起限当岁。每次迭代计算一条读数；
+  参数校验在首次迭代时执行。
+  """
+  from ziwei.chart import ZiweiChart
+  from ziwei.yunxian import yunxian_at_age
+
+  if not isinstance(chart, ZiweiChart):
+    raise TypeError("运限迭代须使用 ZiweiChart")
+  for age in range(1, chart.decades[-1].end_age + 1):
+    reading = yunxian_at_age(chart, age, tongxian_boundary=tongxian_boundary)
+    yield ResultYunxian(
+      age=reading.xiaoxian.age,
+      xiaoxian=reading.xiaoxian.dizhi,
+      tongxian=reading.tongxian.dizhi,
+      decade=None if reading.decade is None else reading.decade.dizhi,
+    )
+
+
+def iter_liunian(
+  start_year: int, *, sihua_variant: SihuaVariant | None = None
+) -> Iterator[ResultLiunian]:
+  """从start_year逐年读取流年，到9999年结束，包含两端；无需本命盘。
+
+  start_year接受1至9999的整数，不接受bool。sihua_variant为None时不查年度四化，
+  否则须选支持年度查询的变体。每次迭代计算一条读数；参数校验在首次迭代时执行。
+  """
+  from ziwei.liunian import liunian_palace_dizhi, liunian_sihua, liunian_stars
+
+  year_ganzhi(start_year)
+  for year in range(start_year, _MAX_GANZHI_YEAR + 1):
+    stars = liunian_stars(year)
+    annual = None if sihua_variant is None else liunian_sihua(year, variant=sihua_variant)
+    yield ResultLiunian(
+      ganzhi_year=year,
+      palaces=tuple(
+        ResultLiunianPalace(name=name, dizhi=liunian_palace_dizhi(year, name))
+        for name in PalaceName
+      ),
+      lucun=stars.lucun,
+      qingyang=stars.qingyang,
+      tuoluo=stars.tuoluo,
+      sihua=None
+      if annual is None
+      else ResultSihua(lu=annual.lu, quan=annual.quan, ke=annual.ke, ji=annual.ji),
+    )
+
+
 def result_of(
   chart: ZiweiChart,
   *,
   brightness_table: BrightnessTable | None = None,
-  ages: Sequence[int] | None = None,
-  tongxian_boundary: TongxianBoundary | None = None,
-  years: Sequence[int] | None = None,
-  liunian_sihua_variant: SihuaVariant | None = None,
+  yunxian: Iterable[ResultYunxian] | None = None,
+  liunian: Iterable[ResultLiunian] | None = None,
 ) -> ChartResult:
   """从已有命盘取读数。
 
-  brightness_table、ages、years传None时不导出对应层；ages或years传空序列时导出空层。
-  导出ages须同时选tongxian_boundary；只给tongxian_boundary或liunian_sihua_variant
-  而不导出对应层时抛ValueError。所选表、边界与变体决定读数，但不写入结果。
+  brightness_table、yunxian、liunian传None时省略对应层；空迭代对象导出空层。
+  yunxian须取自chart对应的盘，liunian可独立选择。构造结果会核内部引用与重复读数，
+  不重新计算小限、童限或年度值。可迭代参数在调用时消费并冻结；失败时不回滚已消费的条目。
   """
-  from ziwei.chart import ZiweiChart, chart_brightness, liunian_palaces
-  from ziwei.liunian import liunian_sihua, liunian_stars
-  from ziwei.yunxian import yunxian_at_age
+  from ziwei.chart import ZiweiChart, chart_brightness
 
   if not isinstance(chart, ZiweiChart):
     raise TypeError("结果导出须使用 ZiweiChart")
-  if (ages is None) is not (tongxian_boundary is None):
-    raise ValueError("导出运限须同时给出ages与tongxian_boundary")
-  if years is None and liunian_sihua_variant is not None:
-    raise ValueError("年度四化须随years一起导出")
   brightness = None
   if brightness_table is not None:
     brightness = tuple(
@@ -480,45 +520,6 @@ def result_of(
       for reading in chart_brightness(chart, table=brightness_table)
       if reading.level is not None
     )
-  yunxian = None
-  if ages is not None and tongxian_boundary is not None:
-    yunxian = tuple(
-      ResultYunxian(
-        age=reading.xiaoxian.age,
-        xiaoxian=reading.xiaoxian.dizhi,
-        tongxian=reading.tongxian.dizhi,
-        decade=None if reading.decade is None else reading.decade.dizhi,
-      )
-      for reading in (
-        yunxian_at_age(chart, age, tongxian_boundary=tongxian_boundary) for age in ages
-      )
-    )
-  liunian = None
-  if years is not None:
-    readings = []
-    for year in years:
-      stars = liunian_stars(year)
-      annual = (
-        None
-        if liunian_sihua_variant is None
-        else liunian_sihua(year, variant=liunian_sihua_variant)
-      )
-      readings.append(
-        ResultLiunian(
-          ganzhi_year=year,
-          palaces=tuple(
-            ResultLiunianPalace(name=view.name, dizhi=view.dizhi)
-            for view in liunian_palaces(chart, year)
-          ),
-          lucun=stars.lucun,
-          qingyang=stars.qingyang,
-          tuoluo=stars.tuoluo,
-          sihua=None
-          if annual is None
-          else ResultSihua(lu=annual.lu, quan=annual.quan, ke=annual.ke, ji=annual.ji),
-        )
-      )
-    liunian = tuple(readings)
   return ChartResult(
     palaces=tuple(
       ResultPalace(name=palace.name, tiangan=palace.tiangan, dizhi=palace.dizhi)
@@ -532,15 +533,14 @@ def result_of(
     ),
     decades=ResultDecades(
       direction=chart.decades[0].direction,
-      age_convention=chart.decades[0].age_convention,
       periods=tuple(
         ResultDecade(dizhi=item.dizhi, start_age=item.start_age, end_age=item.end_age)
         for item in chart.decades
       ),
     ),
     brightness=brightness,
-    yunxian=yunxian,
-    liunian=liunian,
+    yunxian=None if yunxian is None else tuple(yunxian),
+    liunian=None if liunian is None else tuple(liunian),
   )
 
 
@@ -595,7 +595,7 @@ def _decode(kind: object, value: object, path: str) -> object:
     return tuple(
       _decode(get_args(kind)[0], item, f"{path}[{index}]") for index, item in enumerate(value)
     )
-  if origin is Literal or kind is int:
+  if kind is int:
     # 原样交给记录构造器核对，消息由下面补上路径。
     return value
   if isinstance(kind, type) and issubclass(kind, Enum):

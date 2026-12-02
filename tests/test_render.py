@@ -12,10 +12,12 @@ import pytest
 
 from ziwei import calendar, chart, render, resolver, timezone
 from ziwei.birth import Gender, LunarBirthRecord
+from ziwei.brightness import BrightnessLevel, BrightnessTable
 from ziwei.chart import ZiweiChart, create_chart
 from ziwei.config import ChartConfig
 from ziwei.ganzhi import Dizhi
 from ziwei.render import render_text
+from ziwei.result import dumps, loads, result_of
 from ziwei.sihua import SihuaVariant
 
 
@@ -41,17 +43,47 @@ def test_grid_shows_twelve_palaces_and_all_stars(lunar_chart: ZiweiChart) -> Non
   assert top.index("己巳") < top.index("庚午") < top.index("辛未") < top.index("壬申")
 
 
-def test_header_and_each_palace_consume_stored_age_convention(lunar_chart: ZiweiChart) -> None:
-  chart = deepcopy(lunar_chart)
-  units = tuple(branch.value + "龄" for branch in Dizhi)
-  for decade, unit in zip(chart.decades, units, strict=True):
-    object.__setattr__(decade, "age_convention", unit)
-  text = render_text(chart)
-  assert units[0] in text.splitlines()[0]
-  assert text.count(units[0]) == 2
-  assert all(text.count(unit) == 1 for unit in units[1:])
-  assert "虚岁" not in text
+def test_both_inputs_show_xusui_and_stored_ranges(lunar_chart: ZiweiChart) -> None:
+  saved = loads(dumps(result_of(lunar_chart)))
+  text = render_text(saved)
+  assert text == render_text(lunar_chart)
+  assert text.count("虚岁") == 13
+  assert all(f"{d.start_age}-{d.end_age}虚岁" in text for d in saved.decades.periods)
   assert all(decade.age_convention == "虚岁" for decade in lunar_chart.decades)
+
+
+def test_saved_brightness_keeps_levels_but_not_table_name(lunar_chart: ZiweiChart) -> None:
+  table = BrightnessTable.全书卷二录文
+  saved = loads(dumps(result_of(lunar_chart, brightness_table=table)))
+  text = render_text(saved)
+  runtime = render_text(lunar_chart, brightness_table=table)
+  assert text.splitlines()[1:] == runtime.splitlines()[1:]
+  assert runtime.splitlines()[0] == text.splitlines()[0] + " · " + table.value
+  assert saved.brightness
+  assert all(f"({item.level.value})" in text for item in saved.brightness)
+  with pytest.raises(ValueError, match="不能另选"):
+    render_text(saved, brightness_table=table)
+  assert render_text(replace(saved, brightness=())) == render_text(lunar_chart)
+
+
+def test_saved_rendering_uses_altered_readings_and_order(lunar_chart: ZiweiChart) -> None:
+  saved = result_of(lunar_chart, brightness_table=BrightnessTable.全书卷二录文)
+  assert saved.brightness
+  star = saved.stars[0].star
+  positions = tuple(
+    replace(item, dizhi=Dizhi.亥) if item.star is star else item for item in saved.stars
+  )[::-1]
+  levels = tuple(
+    replace(item, level=BrightnessLevel.落陷) if item.star is star else item
+    for item in saved.brightness
+  )
+  altered = replace(saved, stars=positions, brightness=levels)
+  text = render_text(loads(dumps(altered)))
+  same_palace = [item.star.value for item in positions if item.dizhi is Dizhi.亥]
+  offsets = [text.index(name) for name in same_palace]
+  assert offsets == sorted(offsets)
+  assert "紫微 (落陷)" in text
+  assert text != render_text(saved)
 
 
 @pytest.mark.parametrize("surrogate", ["\ud800", "\udc00", "\ud800\udc00"])
