@@ -87,7 +87,7 @@ True
 - `place_fire_bell()`按年支与时辰安火星、铃星。
 - `place_hongluan_tianxi()`按已确定的生年支安红鸾、天喜，不需要生时或性别。
 - `place_tianku_tianxu()`按已确定的生年支安天哭、天虚。
-- `place_tianshang_tianshi()`按命宫安固定法天伤、天使。
+- `place_tianshang_tianshi()`按固定法安天伤、天使，由命宫定位交友宫、疾厄宫，两星分别落入。
 
 `tianma_dizhi()`只按传入的地支查天马，返回地支位置，不返回星位记录。
 `place_stars()`负责选择传入年支还是农历月份对应的地支。各函数签名见[API](api.md#安星)。

@@ -551,7 +551,7 @@ def place_tianku_tianxu(year_dizhi: Dizhi) -> tuple[StarPlacement, ...]:
 
 
 def place_tianshang_tianshi(minggong: Dizhi) -> tuple[StarPlacement, ...]:
-  """按命宫安固定法天伤、天使，分别落在交友宫、疾厄宫。"""
+  """按固定法安天伤、天使，由命宫定位交友宫、疾厄宫，两星分别落入。"""
   return (
     _placement(Star.天伤, palace_dizhi(minggong, PalaceName.交友)),
     _placement(Star.天使, palace_dizhi(minggong, PalaceName.疾厄)),
