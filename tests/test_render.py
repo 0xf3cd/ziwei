@@ -66,6 +66,14 @@ def test_saved_brightness_keeps_levels_but_not_table_name(lunar_chart: ZiweiChar
   assert render_text(replace(saved, brightness=())) == render_text(lunar_chart)
 
 
+@pytest.mark.parametrize("name", ["result-lunar.json", "result-civil.json"])
+def test_saved_rendering_ignores_yunxian_and_liunian(name: str) -> None:
+  saved = loads((Path(__file__).parent / "fixtures" / name).read_text(encoding="utf-8"))
+  assert saved.yunxian and saved.liunian
+  natal = replace(saved, yunxian=None, liunian=None)
+  assert render_text(saved) == render_text(natal)
+
+
 def test_saved_rendering_uses_altered_readings_and_order(lunar_chart: ZiweiChart) -> None:
   saved = result_of(lunar_chart, brightness_table=BrightnessTable.全书卷二录文)
   assert saved.brightness

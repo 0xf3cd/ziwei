@@ -506,8 +506,9 @@ def result_of(
   """从已有命盘取读数。
 
   brightness_table、yunxian、liunian传None时省略对应层；空迭代对象导出空层。
-  yunxian须取自chart对应的盘，liunian可独立选择。构造结果会核内部引用与重复读数，
-  不重新计算小限、童限或年度值。可迭代参数在调用时消费并冻结；失败时不回滚已消费的条目。
+  调用方须保证yunxian读数来自同一张chart，liunian可独立选择。构造结果会检查读数之间
+  是否矛盾，例如重复虚岁、运限的大限未覆盖该岁；不重算小限、童限或年度值。
+  可迭代参数在调用时消费并冻结；失败时不回滚已消费的条目。
   """
   from ziwei.chart import ZiweiChart, chart_brightness
 

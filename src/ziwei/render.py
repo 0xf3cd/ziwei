@@ -38,7 +38,7 @@ def render_text(
   """
   if isinstance(chart, ChartResult):
     if brightness_table is not None:
-      raise ValueError("ChartResult已有亮度读数，不能另选brightness_table")
+      raise ValueError("显示ChartResult时不能另选brightness_table")
     result = chart
   else:
     from ziwei.chart import ZiweiChart

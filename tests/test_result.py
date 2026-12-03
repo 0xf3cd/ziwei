@@ -206,18 +206,27 @@ def test_export_freezes_selected_order_and_consumes_once(lunar_chart: ZiweiChart
   assert loads(dumps(saved)) == saved
 
 
-def test_export_propagates_iterator_failure(lunar_chart: ZiweiChart) -> None:
+@pytest.mark.parametrize("layer", ["yunxian", "liunian"])
+def test_export_propagates_iterator_failure(lunar_chart: ZiweiChart, layer: str) -> None:
   visited = []
+  error = ValueError("读数来源损坏")
+  reading = (
+    next(iter_yunxian(lunar_chart, tongxian_boundary=BOUNDARY))
+    if layer == "yunxian"
+    else next(iter_liunian(2024))
+  )
 
-  def broken() -> Iterator[ResultLiunian]:
-    visited.append(2024)
-    yield next(iter_liunian(2024))
-    raise ValueError("读数来源损坏")
+  def broken() -> Iterator[ResultYunxian | ResultLiunian]:
+    visited.append(1)
+    yield reading
+    raise error
 
   source = broken()
-  with pytest.raises(ValueError, match="读数来源损坏"):
-    result_of(lunar_chart, liunian=source)
-  assert visited == [2024]
+  choices: dict[str, Any] = {layer: source}
+  with pytest.raises(ValueError, match="读数来源损坏") as caught:
+    result_of(lunar_chart, **choices)
+  assert caught.value is error
+  assert visited == [1]
   assert list(source) == []
 
 
