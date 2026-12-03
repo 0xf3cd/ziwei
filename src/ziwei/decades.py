@@ -19,6 +19,8 @@ from ziwei.ganzhi import Dizhi, Tiangan, Yinyang
 if TYPE_CHECKING:
   from ziwei.birth import CalculationInput, Gender
 
+_AGE_CONVENTION: Final = "虚岁"
+
 DECADE_RULE_ID: Final = "variant.decades.xusui-inclusive"
 """首尾包含的虚岁大限规则的稳定标识。"""
 DECADE_DEFINITION: Final = (
@@ -46,7 +48,7 @@ class Decade:
   start_age: int
   end_age: int
   rule_id: str = field(init=False, default=DECADE_RULE_ID)
-  age_convention: Literal["虚岁"] = field(init=False, default="虚岁")
+  age_convention: Literal["虚岁"] = field(init=False, default=_AGE_CONVENTION)
 
   def __post_init__(self) -> None:
     if not isinstance(self.dizhi, Dizhi) or not isinstance(self.direction, Direction):

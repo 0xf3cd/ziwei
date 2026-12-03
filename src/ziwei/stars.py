@@ -358,9 +358,9 @@ _KU_XU = StarRule(
 )
 _SHANG_SHI = StarRule(
   "variant.star.tianshang-tianshi-fixed",
-  "天伤天使固定奴仆疾厄法",
+  "天伤天使固定交友疾厄法",
   (Star.天伤, Star.天使),
-  "天伤固定安在奴仆宫，天使固定安在疾厄宫；不随性别或年干阴阳互换。",
+  "天伤固定安在交友宫，天使固定安在疾厄宫；不随性别或年干阴阳互换。",
   "ziwei.stars.place_tianshang_tianshi",
   conditions=("命宫已定，十二宫自命宫逆排",),
 )
@@ -551,9 +551,9 @@ def place_tianku_tianxu(year_dizhi: Dizhi) -> tuple[StarPlacement, ...]:
 
 
 def place_tianshang_tianshi(minggong: Dizhi) -> tuple[StarPlacement, ...]:
-  """按命宫安固定法天伤、天使，分别落在奴仆宫、疾厄宫。"""
+  """按固定法安天伤、天使，由命宫定位交友宫、疾厄宫，两星分别落入。"""
   return (
-    _placement(Star.天伤, palace_dizhi(minggong, PalaceName.奴仆)),
+    _placement(Star.天伤, palace_dizhi(minggong, PalaceName.交友)),
     _placement(Star.天使, palace_dizhi(minggong, PalaceName.疾厄)),
   )
 

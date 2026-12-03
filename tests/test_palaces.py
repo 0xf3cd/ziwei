@@ -59,13 +59,13 @@ def test_shengong_spans_six_palace_names() -> None:
     Dizhi.寅: PalaceName.GUANLU,
     Dizhi.卯: PalaceName.QIANYI,
     Dizhi.辰: PalaceName.CAIBO,
-    Dizhi.巳: PalaceName.QIQIE,
+    Dizhi.巳: PalaceName.夫妻,
     Dizhi.午: PalaceName.MINGGONG,
     Dizhi.未: PalaceName.FUDE,
     Dizhi.申: PalaceName.GUANLU,
     Dizhi.酉: PalaceName.QIANYI,
     Dizhi.戌: PalaceName.CAIBO,
-    Dizhi.亥: PalaceName.QIQIE,
+    Dizhi.亥: PalaceName.夫妻,
   }
   for month in range(1, 13):
     for shichen, name in cases.items():
@@ -85,7 +85,7 @@ def test_palace_names_have_modern_aliases() -> None:
 
 
 def test_twelve_palaces_order_and_stems() -> None:
-  """命在子、甲年：命宫子(丙)、兄弟亥(乙)、妻妾戌(甲)；逆排一周回到命宫。"""
+  """命在子、甲年：命宫子(丙)、兄弟亥(乙)、夫妻戌(甲)；逆排一周回到命宫。"""
   palaces = twelve_palaces(Dizhi.子, Tiangan.甲)
   assert len(palaces) == 12
   assert [p.name for p in palaces] == list(PalaceName)
@@ -139,10 +139,33 @@ def test_palace_rejects_unpaired_ganzhi(stem: Tiangan, branch: Dizhi) -> None:
 
 def test_palace_is_frozen_and_accepts_aliases() -> None:
   value = Palace(dizhi=Dizhi.子, tiangan=Tiangan.甲, name=PalaceName.夫妻)
-  assert value.name is PalaceName.QIQIE
+  assert value.name is PalaceName.夫妻
   assert value.ganzhi == Ganzhi.from_str("甲子")
   with pytest.raises(FrozenInstanceError):
     value.dizhi = Dizhi.寅  # type: ignore[misc]
+
+
+def test_modern_palace_values_keep_old_member_aliases() -> None:
+  assert all(PalaceName[name] is PalaceName.夫妻 for name in ("FUQI", "QIQIE", "妻妾"))
+  assert all(PalaceName[name] is PalaceName.交友 for name in ("JIAOYOU", "NUPU", "奴仆", "仆役"))
+  assert (PalaceName.夫妻.name, PalaceName.交友.name) == ("FUQI", "JIAOYOU")
+  assert [p.value for p in PalaceName] == [
+    "命宫",
+    "兄弟",
+    "夫妻",
+    "子女",
+    "财帛",
+    "疾厄",
+    "迁移",
+    "交友",
+    "官禄",
+    "田宅",
+    "福德",
+    "父母",
+  ]
+  for old in ("妻妾", "奴仆", "仆役"):
+    with pytest.raises(ValueError):
+      PalaceName(old)
 
 
 @pytest.mark.parametrize("policy", tuple(LeapMonthPolicy))

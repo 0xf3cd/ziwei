@@ -6,6 +6,7 @@ from dataclasses import replace
 from datetime import UTC, date, datetime, time, timedelta
 from importlib import import_module
 from importlib.metadata import distribution
+from itertools import islice
 from pathlib import Path
 
 import ziwei
@@ -45,7 +46,7 @@ from ziwei.liunian import (
 )
 from ziwei.palaces import Palace, PalaceName, effective_month
 from ziwei.render import render_text
-from ziwei.result import ChartResult, dumps, loads, result_of
+from ziwei.result import ChartResult, dumps, iter_liunian, iter_yunxian, loads, result_of
 from ziwei.sihua import SihuaVariant, shengnian_sihua, sihua_for_stem
 from ziwei.stars import Star
 from ziwei.timezone import AmbiguousTimeError, IanaTimezone, NonexistentTimeError
@@ -455,10 +456,12 @@ def check_result(chart: ZiweiChart) -> None:
     return result_of(
       chart,
       brightness_table=BrightnessTable.全书卷二录文,
-      ages=(1, 30),
-      tongxian_boundary=TongxianBoundary.起限当岁不含,
-      years=(2026,),
-      liunian_sihua_variant=SihuaVariant.王亭之讲义转录,
+      yunxian=(
+        reading
+        for reading in iter_yunxian(chart, tongxian_boundary=TongxianBoundary.起限当岁不含)
+        if reading.age in (1, 30)
+      ),
+      liunian=islice(iter_liunian(2026, sihua_variant=SihuaVariant.王亭之讲义转录), 1),
     )
 
   saved = dumps(export())
@@ -486,6 +489,8 @@ def check_result(chart: ZiweiChart) -> None:
     raise ValueError("Installed result JSON lost selected layers")
   if loads(saved) != export():
     raise ValueError("Installed result JSON did not read back")
+  if render_text(loads(dumps(result_of(chart)))) != render_text(chart):
+    raise ValueError("Installed result rendering differs")
   print("Installed result JSON: written, read as plain JSON and read back")
 
 

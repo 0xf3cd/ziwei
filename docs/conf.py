@@ -33,6 +33,7 @@ exclude_patterns = [
   ".ruff_cache/**",
   "build/**",
   "dist/**",
+  "tests/**",
   "AGENTS.md",
 ]
 myst_heading_anchors = 6

@@ -865,14 +865,29 @@ def test_distribution_dispatches_both_isolated_modes_outside_repository(
   version = tomllib.loads((source / "pyproject.toml").read_text(encoding="utf-8"))["project"][
     "version"
   ]
-  assert calls[-2:] == [
+  assert calls[6:8] == [
     ((str(python), "-I", script, version), tmp_path),
     ((str(python), "-O", "-I", script, version), tmp_path),
   ]
-  assert str(wheel) in calls[-3][0]
-  assert "--no-deps" in calls[-3][0]
-  assert "--require-hashes" in calls[-4][0]
-  assert "--locked" in calls[-6][0] and "--no-emit-project" in calls[-6][0]
+  fixtures = source / "tests/fixtures"
+  assert calls[8:] == [
+    (
+      (
+        str(python),
+        *mode,
+        "-I",
+        str(fixtures / "result_isolation.py"),
+        str(fixtures / name),
+        "ziwei",
+        "--installed",
+      ),
+      tmp_path,
+    )
+    for mode in ((), ("-O",))
+    for name in ("result-lunar.json", "result-civil.json")
+  ]
+  assert str(wheel) in calls[5][0]
+  assert "--no-deps" in calls[5][0]
   assert "--no-isolation" in calls[0][0]
   assert calls[1] == ((sys.executable, "-m", "twine", "check", str(sdist), str(wheel)), source)
   assert calls[2] == (
