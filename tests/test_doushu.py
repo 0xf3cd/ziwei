@@ -78,7 +78,7 @@ def test_public_inventory_matches_documented_contract() -> None:
   actual = {module: set(names) for module, names in doushu.public_exports(ROOT).items()}
   documented = {module: set(names) for module, names in doushu.documented_exports(ROOT).items()}
   assert actual == documented
-  assert actual["ziwei.knowledge"] == {"load_catalog"}
+  assert actual["ziwei.knowledge"] == {"load_catalog", "加载目录"}
   assert {"Gender", "LunarBirthRecord", "BirthRecord"} <= actual["ziwei.birth"]
   sources = doushu.forwarding_sources(ROOT)
   assert "doushu/knowledge/data.py" not in sources
@@ -393,6 +393,9 @@ def test_runtime_consumer_queries_every_interpreted_star(
     "地劫",
     "天刑",
     "天姚",
+    "流年昌曲",
+    "化祿",
+    "火星",
   }
 
 
@@ -414,6 +417,10 @@ def test_runtime_consumer_queries_every_interpreted_star(
     ("knowledge-query", "knowledge query differs"),
     ("interpretation-missing", "star interpretation query differs"),
     ("interpretation-display", "star interpretation query differs"),
+    ("annual-interpretation", "shared interpretation query differs"),
+    ("sihua-interpretation", "shared interpretation query differs"),
+    ("shared-interpretation", "shared interpretation query differs"),
+    ("interpretation-json", "JSON lost conditions"),
     ("chart-type", "chart differs"),
     ("chart-output", "chart differs"),
     ("chinese-query", "Chinese query differs"),
@@ -477,6 +484,35 @@ def test_runtime_consumer_rejects_invalid_contracts(
 
       monkeypatch.setattr(modules["ziwei.knowledge"], "load_catalog", load_catalog)
       modules["doushu.knowledge"].load_catalog = load_catalog
+    case "annual-interpretation" | "sihua-interpretation" | "shared-interpretation":
+      original_catalog = modules["ziwei.knowledge"].load_catalog()
+      suffix = {
+        "annual-interpretation": "liunian-changqu",
+        "sihua-interpretation": "hualu-kequan",
+        "shared-interpretation": "yangtuohuoling-general",
+      }[defect]
+      changed = replace(
+        original_catalog,
+        entries=tuple(
+          replace(e, concept_ids=("concept.star.tianma",))
+          if e.id == "entry.interpretation." + suffix
+          else e
+          for e in original_catalog.entries
+        ),
+      )
+      monkeypatch.setattr(modules["ziwei.knowledge"], "load_catalog", lambda: changed)
+      modules["doushu.knowledge"].load_catalog = modules["ziwei.knowledge"].load_catalog
+    case "interpretation-json":
+      catalog_type = modules["ziwei.knowledge.catalog"].Catalog
+      original_dict = catalog_type.to_dict
+
+      def lost_premises(catalog: Any) -> Any:
+        document = original_dict(catalog)
+        for entry in document["entries"]:
+          entry["premises"] = []
+        return document
+
+      monkeypatch.setattr(catalog_type, "to_dict", lost_premises)
     case "enum-pickle":
       monkeypatch.setattr(pickle, "loads", lambda data: None)
     case "record-pickle":
@@ -551,6 +587,8 @@ TYPING_RESULTS = [
   (1, "error [call-arg]"),
   (1, "error [call-arg]"),
   (1, "error [misc]"),
+  (1, "error [arg-type]"),
+  (1, "error [arg-type]"),
 ]
 
 
@@ -643,13 +681,34 @@ def test_alias_installs_by_file_without_resolving_another_primary(
 ) -> None:
   calls: list[tuple[tuple[str, ...], Path]] = []
   monkeypatch.setattr(doushu, "run", lambda command, *, cwd: calls.append((tuple(command), cwd)))
+  monkeypatch.setattr(
+    "tools.consumption.run", lambda command, *, cwd: calls.append((tuple(command), cwd))
+  )
   doushu.consume_alias(alias_wheel, VERSION, tmp_path)
   assert calls[0][0][-2:] == ("--no-deps", str(alias_wheel))
   assert calls[1][0][:3] == ("uv", "pip", "check")
-  executions = [command for command, cwd in calls[2:]]
+  executions = [command for command, cwd in calls[2:6]]
   assert [command[-1] for command in executions] == ["doushu", "ziwei", "doushu", "ziwei"]
   assert all("-I" in command for command in executions)
   assert ["-O" in command for command in executions] == [False, False, True, True]
+  python = tmp_path / "consumer" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+  fixtures = ROOT / "tests/fixtures"
+  assert calls[6:] == [
+    (
+      (
+        str(python),
+        *mode,
+        "-I",
+        str(fixtures / "result_isolation.py"),
+        str(fixtures / name),
+        "doushu",
+        "--installed",
+      ),
+      tmp_path,
+    )
+    for mode in ((), ("-O",))
+    for name in ("result-lunar.json", "result-civil.json")
+  ]
   assert all(cwd == tmp_path for _, cwd in calls[2:])
   with pytest.raises(ValueError, match="outside the repository"):
     doushu.consume_alias(alias_wheel, VERSION, ROOT / "consumer")

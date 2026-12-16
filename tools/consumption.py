@@ -15,6 +15,25 @@ def run(command: Sequence[str], *, cwd: Path) -> None:
   subprocess.run(command, cwd=cwd, check=True)
 
 
+def consume_saved_results(python: Path, directory: Path, *, root: Path, package: str) -> None:
+  """在安装环境中阻断排盘依赖，双模式读取并渲染两份固定结果。"""
+  fixtures = root / "tests/fixtures"
+  for mode in ((), ("-O",)):
+    for name in ("result-lunar.json", "result-civil.json"):
+      run(
+        (
+          str(python),
+          *mode,
+          "-I",
+          str(fixtures / "result_isolation.py"),
+          str(fixtures / name),
+          package,
+          "--installed",
+        ),
+        cwd=directory,
+      )
+
+
 def install_and_consume(wheel: Path, version: str, directory: Path, *, root: Path) -> None:
   """按root中的锁文件安装依赖和指定wheel，仓外执行普通和优化模式检查。"""
   if directory.resolve().is_relative_to(root.resolve()):
@@ -57,3 +76,4 @@ def install_and_consume(wheel: Path, version: str, directory: Path, *, root: Pat
       (str(python), *mode, "-I", str(root / "tools/installed_check.py"), version),
       cwd=directory,
     )
+  consume_saved_results(python, directory, root=root, package="ziwei")
