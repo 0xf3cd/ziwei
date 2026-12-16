@@ -21,7 +21,7 @@ from ziwei.config import POLICY_ENUMS, 口径选项
 from ziwei.ganzhi import Dizhi, Ganzhi, Tiangan, 地支
 from ziwei.liunian import LiunianBoundary, liunian_on_date, liunian_sihua, 流年星曜
 from ziwei.palaces import PalaceName
-from ziwei.result import result_of
+from ziwei.result import iter_liunian, iter_yunxian, result_of
 from ziwei.sihua import SihuaVariant
 from ziwei.stars import Star
 from ziwei.tongxian import TongxianBoundary, tongxian_at_age
@@ -132,10 +132,14 @@ def result_samples(lunar_chart: ZiweiChart) -> dict[str, tuple[Any, ...]]:
   saved = result_of(
     chart,
     brightness_table=table,
-    ages=(1, 6),
-    tongxian_boundary=boundary,
-    years=(2024, 2030),
-    liunian_sihua_variant=SihuaVariant.王亭之讲义转录,
+    yunxian=(
+      reading
+      for reading in iter_yunxian(chart, tongxian_boundary=boundary)
+      if reading.age in (1, 6)
+    ),
+    liunian=(
+      next(iter_liunian(year, sihua_variant=SihuaVariant.王亭之讲义转录)) for year in (2024, 2030)
+    ),
   )
   return {
     "birth.CalculationInput": (values, unknown),

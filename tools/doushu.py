@@ -21,7 +21,7 @@ from packaging.specifiers import SpecifierSet
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.artifacts import check_record, file_sha256
-from tools.consumption import run
+from tools.consumption import consume_saved_results, run
 
 ROOT = Path(__file__).resolve().parents[1]
 INTERNAL_MODULES = {"ziwei", "ziwei._frame", "ziwei.knowledge.data"}
@@ -335,6 +335,7 @@ def consume_alias(wheel: Path, version: str, directory: Path, *, root: Path = RO
         ),
         cwd=directory,
       )
+  consume_saved_results(python, directory, root=root, package="doushu")
 
 
 def check_alias_typing(directory: Path) -> None:

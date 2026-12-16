@@ -1,0 +1,375 @@
+{
+  "palaces": [
+    {
+      "name": "命宫",
+      "tiangan": "庚",
+      "dizhi": "申"
+    },
+    {
+      "name": "兄弟",
+      "tiangan": "己",
+      "dizhi": "未"
+    },
+    {
+      "name": "夫妻",
+      "tiangan": "戊",
+      "dizhi": "午"
+    },
+    {
+      "name": "子女",
+      "tiangan": "丁",
+      "dizhi": "巳"
+    },
+    {
+      "name": "财帛",
+      "tiangan": "丙",
+      "dizhi": "辰"
+    },
+    {
+      "name": "疾厄",
+      "tiangan": "乙",
+      "dizhi": "卯"
+    },
+    {
+      "name": "迁移",
+      "tiangan": "甲",
+      "dizhi": "寅"
+    },
+    {
+      "name": "交友",
+      "tiangan": "乙",
+      "dizhi": "丑"
+    },
+    {
+      "name": "官禄",
+      "tiangan": "甲",
+      "dizhi": "子"
+    },
+    {
+      "name": "田宅",
+      "tiangan": "癸",
+      "dizhi": "亥"
+    },
+    {
+      "name": "福德",
+      "tiangan": "壬",
+      "dizhi": "戌"
+    },
+    {
+      "name": "父母",
+      "tiangan": "辛",
+      "dizhi": "酉"
+    }
+  ],
+  "shengong": "戌",
+  "bureau": "木三局",
+  "stars": [
+    {
+      "star": "紫微",
+      "dizhi": "辰"
+    },
+    {
+      "star": "天机",
+      "dizhi": "卯"
+    },
+    {
+      "star": "太阳",
+      "dizhi": "丑"
+    },
+    {
+      "star": "武曲",
+      "dizhi": "子"
+    },
+    {
+      "star": "天同",
+      "dizhi": "亥"
+    },
+    {
+      "star": "廉贞",
+      "dizhi": "申"
+    },
+    {
+      "star": "天府",
+      "dizhi": "子"
+    },
+    {
+      "star": "太阴",
+      "dizhi": "丑"
+    },
+    {
+      "star": "贪狼",
+      "dizhi": "寅"
+    },
+    {
+      "star": "巨门",
+      "dizhi": "卯"
+    },
+    {
+      "star": "天相",
+      "dizhi": "辰"
+    },
+    {
+      "star": "天梁",
+      "dizhi": "巳"
+    },
+    {
+      "star": "七杀",
+      "dizhi": "午"
+    },
+    {
+      "star": "破军",
+      "dizhi": "戌"
+    },
+    {
+      "star": "左辅",
+      "dizhi": "亥"
+    },
+    {
+      "star": "右弼",
+      "dizhi": "卯"
+    },
+    {
+      "star": "文昌",
+      "dizhi": "酉"
+    },
+    {
+      "star": "文曲",
+      "dizhi": "巳"
+    },
+    {
+      "star": "天魁",
+      "dizhi": "丑"
+    },
+    {
+      "star": "天钺",
+      "dizhi": "未"
+    },
+    {
+      "star": "擎羊",
+      "dizhi": "午"
+    },
+    {
+      "star": "陀罗",
+      "dizhi": "辰"
+    },
+    {
+      "star": "火星",
+      "dizhi": "卯"
+    },
+    {
+      "star": "铃星",
+      "dizhi": "亥"
+    },
+    {
+      "star": "地空",
+      "dizhi": "戌"
+    },
+    {
+      "star": "地劫",
+      "dizhi": "子"
+    },
+    {
+      "star": "禄存",
+      "dizhi": "巳"
+    },
+    {
+      "star": "天马",
+      "dizhi": "亥"
+    },
+    {
+      "star": "红鸾",
+      "dizhi": "亥"
+    },
+    {
+      "star": "天喜",
+      "dizhi": "巳"
+    },
+    {
+      "star": "天刑",
+      "dizhi": "辰"
+    },
+    {
+      "star": "天姚",
+      "dizhi": "申"
+    },
+    {
+      "star": "天哭",
+      "dizhi": "寅"
+    },
+    {
+      "star": "天虚",
+      "dizhi": "戌"
+    },
+    {
+      "star": "天伤",
+      "dizhi": "丑"
+    },
+    {
+      "star": "天使",
+      "dizhi": "卯"
+    }
+  ],
+  "sihua": {
+    "lu": "贪狼",
+    "quan": "太阴",
+    "ke": "太阳",
+    "ji": "天机"
+  },
+  "decades": {
+    "direction": "逆行",
+    "periods": [
+      {
+        "dizhi": "申",
+        "start_age": 3,
+        "end_age": 12
+      },
+      {
+        "dizhi": "未",
+        "start_age": 13,
+        "end_age": 22
+      },
+      {
+        "dizhi": "午",
+        "start_age": 23,
+        "end_age": 32
+      },
+      {
+        "dizhi": "巳",
+        "start_age": 33,
+        "end_age": 42
+      },
+      {
+        "dizhi": "辰",
+        "start_age": 43,
+        "end_age": 52
+      },
+      {
+        "dizhi": "卯",
+        "start_age": 53,
+        "end_age": 62
+      },
+      {
+        "dizhi": "寅",
+        "start_age": 63,
+        "end_age": 72
+      },
+      {
+        "dizhi": "丑",
+        "start_age": 73,
+        "end_age": 82
+      },
+      {
+        "dizhi": "子",
+        "start_age": 83,
+        "end_age": 92
+      },
+      {
+        "dizhi": "亥",
+        "start_age": 93,
+        "end_age": 102
+      },
+      {
+        "dizhi": "戌",
+        "start_age": 103,
+        "end_age": 112
+      },
+      {
+        "dizhi": "酉",
+        "start_age": 113,
+        "end_age": 122
+      }
+    ]
+  },
+  "brightness": [],
+  "yunxian": [
+    {
+      "age": 1,
+      "xiaoxian": "戌",
+      "tongxian": "申",
+      "decade": null
+    },
+    {
+      "age": 2,
+      "xiaoxian": "酉",
+      "tongxian": "辰",
+      "decade": null
+    },
+    {
+      "age": 3,
+      "xiaoxian": "申",
+      "tongxian": "卯",
+      "decade": "申"
+    },
+    {
+      "age": 30,
+      "xiaoxian": "巳",
+      "tongxian": null,
+      "decade": "午"
+    },
+    {
+      "age": 122,
+      "xiaoxian": "酉",
+      "tongxian": null,
+      "decade": "酉"
+    }
+  ],
+  "liunian": [
+    {
+      "ganzhi_year": 2026,
+      "palaces": [
+        {
+          "name": "命宫",
+          "dizhi": "午"
+        },
+        {
+          "name": "兄弟",
+          "dizhi": "巳"
+        },
+        {
+          "name": "夫妻",
+          "dizhi": "辰"
+        },
+        {
+          "name": "子女",
+          "dizhi": "卯"
+        },
+        {
+          "name": "财帛",
+          "dizhi": "寅"
+        },
+        {
+          "name": "疾厄",
+          "dizhi": "丑"
+        },
+        {
+          "name": "迁移",
+          "dizhi": "子"
+        },
+        {
+          "name": "交友",
+          "dizhi": "亥"
+        },
+        {
+          "name": "官禄",
+          "dizhi": "戌"
+        },
+        {
+          "name": "田宅",
+          "dizhi": "酉"
+        },
+        {
+          "name": "福德",
+          "dizhi": "申"
+        },
+        {
+          "name": "父母",
+          "dizhi": "未"
+        }
+      ],
+      "lucun": "巳",
+      "qingyang": "午",
+      "tuoluo": "辰",
+      "sihua": null
+    }
+  ]
+}

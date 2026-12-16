@@ -508,7 +508,7 @@ celestial-calendar 的具体适配；导入本模块不初始化 celestial 原�
 
 ```{eval-rst}
 .. automodule:: ziwei.result
-   :members: ChartResult, ResultPalace, ResultStar, ResultSihua, ResultBrightness, ResultDecade, ResultDecades, ResultYunxian, ResultLiunianPalace, ResultLiunian, result_of, dumps, loads
+   :members: ChartResult, ResultPalace, ResultStar, ResultSihua, ResultBrightness, ResultDecade, ResultDecades, ResultYunxian, ResultLiunianPalace, ResultLiunian, iter_yunxian, iter_liunian, result_of, dumps, loads
    :undoc-members:
    :member-order: bysource
 ```

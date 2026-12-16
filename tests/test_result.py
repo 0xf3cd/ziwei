@@ -3,8 +3,9 @@
 import json
 import subprocess
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import fields, replace
+from itertools import islice
 from pathlib import Path
 from typing import Any, TypeVar
 
@@ -27,6 +28,8 @@ from ziwei.result import (
   ResultStar,
   ResultYunxian,
   dumps,
+  iter_liunian,
+  iter_yunxian,
   loads,
   result_of,
 )
@@ -51,10 +54,12 @@ def full(lunar_chart: ZiweiChart) -> ChartResult:
   return result_of(
     lunar_chart,
     brightness_table=TABLE,
-    ages=AGES,
-    tongxian_boundary=BOUNDARY,
-    years=YEARS,
-    liunian_sihua_variant=VARIANT,
+    yunxian=(
+      reading
+      for reading in iter_yunxian(lunar_chart, tongxian_boundary=BOUNDARY)
+      if reading.age in AGES
+    ),
+    liunian=islice(iter_liunian(YEARS[0], sihua_variant=VARIANT), len(YEARS)),
   )
 
 
@@ -83,7 +88,6 @@ def test_plain_json_reader_finds_the_chart_readings(
     "ji": chart.sihua.ji.value,
   }
   assert data["decades"]["direction"] == chart.decades[0].direction.value
-  assert data["decades"]["age_convention"] == "虚岁"
   assert [(d["dizhi"], d["start_age"], d["end_age"]) for d in data["decades"]["periods"]] == [
     (d.dizhi.value, d.start_age, d.end_age) for d in chart.decades
   ]
@@ -133,10 +137,10 @@ def test_omitted_and_empty_layers_stay_distinct(lunar_chart: ZiweiChart) -> None
   bare = result_of(lunar_chart)
   assert set(document(bare)) == {"palaces", "shengong", "bureau", "stars", "sihua", "decades"}
   assert (loads(dumps(bare)).yunxian, loads(dumps(bare)).liunian) == (None, None)
-  empty = result_of(lunar_chart, ages=(), tongxian_boundary=BOUNDARY, years=())
+  empty = result_of(lunar_chart, yunxian=iter(()), liunian=iter(()))
   assert (document(empty)["yunxian"], document(empty)["liunian"]) == ([], [])
   assert (loads(dumps(empty)).yunxian, loads(dumps(empty)).liunian) == ((), ())
-  without_annual = result_of(lunar_chart, years=(2024,))
+  without_annual = result_of(lunar_chart, liunian=islice(iter_liunian(2024), 1))
   assert document(without_annual)["liunian"][0]["sihua"] is None
 
 
@@ -155,7 +159,7 @@ def test_output_carries_only_readings(lunar_chart: ZiweiChart, full: ChartResult
   ]
   assert {key for p in data["palaces"] for key in p} == {"name", "tiangan", "dizhi"}
   assert {key for s in data["stars"] for key in s} == {"star", "dizhi"}
-  assert set(data["decades"]) == {"direction", "age_convention", "periods"}
+  assert set(data["decades"]) == {"direction", "periods"}
   assert {key for b in data["brightness"] for key in b} == {"star", "level"}
   assert {key for y in data["yunxian"] for key in y} == {"age", "xiaoxian", "tongxian", "decade"}
   assert {key for y in data["liunian"] for key in y} == {
@@ -169,21 +173,73 @@ def test_output_carries_only_readings(lunar_chart: ZiweiChart, full: ChartResult
   text = dumps(full)
   record = lunar_chart.calculation.record
   assert isinstance(record, LunarBirthRecord) and record.source is not None
-  assert str(record.year) not in text and record.source not in text
+  assert record.source not in text
+  from_birth = result_of(
+    lunar_chart, liunian=islice(iter_liunian(lunar_chart.calculation.ganzhi_year), 1)
+  )
+  assert document(from_birth)["liunian"][0]["ganzhi_year"] == lunar_chart.calculation.ganzhi_year
 
 
 @pytest.mark.parametrize(
-  "choices",
-  [
-    {"tongxian_boundary": BOUNDARY},
-    {"ages": (1,)},
-    {"liunian_sihua_variant": VARIANT},
-  ],
+  "bad",
+  [1, "2024", {2024: None}, [None]],
 )
-def test_export_rejects_a_selection_without_its_layer(
-  lunar_chart: ZiweiChart, choices: dict[str, Any]
+@pytest.mark.parametrize("layer", ["yunxian", "liunian"])
+def test_export_rejects_wrong_iterable_or_items(
+  lunar_chart: ZiweiChart, layer: str, bad: Any
 ) -> None:
-  with pytest.raises(ValueError):
+  with pytest.raises(TypeError):
+    result_of(lunar_chart, **{layer: bad})
+
+
+def test_export_freezes_selected_order_and_consumes_once(lunar_chart: ZiweiChart) -> None:
+  readings = list(islice(iter_yunxian(lunar_chart, tongxian_boundary=BOUNDARY), 4))
+  selected = [readings[3], readings[0]]
+  years = iter([next(iter_liunian(2030)), next(iter_liunian(2024, sihua_variant=VARIANT))])
+  saved = result_of(lunar_chart, yunxian=selected, liunian=years)
+  selected.clear()
+  assert saved.yunxian == (readings[3], readings[0])
+  assert saved.liunian is not None
+  assert [year.ganzhi_year for year in saved.liunian] == [2030, 2024]
+  assert saved.liunian[0].sihua is None and saved.liunian[1].sihua is not None
+  assert result_of(lunar_chart, liunian=years).liunian == ()
+  assert loads(dumps(saved)) == saved
+
+
+@pytest.mark.parametrize("layer", ["yunxian", "liunian"])
+def test_export_propagates_iterator_failure(lunar_chart: ZiweiChart, layer: str) -> None:
+  visited = []
+  error = ValueError("读数来源损坏")
+  reading = (
+    next(iter_yunxian(lunar_chart, tongxian_boundary=BOUNDARY))
+    if layer == "yunxian"
+    else next(iter_liunian(2024))
+  )
+
+  def broken() -> Iterator[ResultYunxian | ResultLiunian]:
+    visited.append(1)
+    yield reading
+    raise error
+
+  source = broken()
+  choices: dict[str, Any] = {layer: source}
+  with pytest.raises(ValueError, match="读数来源损坏") as caught:
+    result_of(lunar_chart, **choices)
+  assert caught.value is error
+  assert visited == [1]
+  assert list(source) == []
+
+
+@pytest.mark.parametrize("layer", ["yunxian", "liunian"])
+def test_export_rejects_duplicate_or_crossed_readings(lunar_chart: ZiweiChart, layer: str) -> None:
+  age = next(iter_yunxian(lunar_chart, tongxian_boundary=BOUNDARY))
+  year = next(iter_liunian(2024))
+  own, other = (age, year) if layer == "yunxian" else (year, age)
+  choices: dict[str, Any] = {layer: (own, own)}
+  with pytest.raises(ValueError, match="不得重复"):
+    result_of(lunar_chart, **choices)
+  choices = {layer: (other,)}
+  with pytest.raises(TypeError, match="须为Result"):
     result_of(lunar_chart, **choices)
 
 
@@ -280,11 +336,6 @@ MUTATIONS: list[tuple[str, Callable[[Document], None], str]] = [
   ),
   ("decade-direction", _flip_direction, "$.decades.periods[1].dizhi: 须按行运方向"),
   ("decade-count", lambda d: d["decades"]["periods"].pop(), "$.decades.periods: 须有12限"),
-  (
-    "age-convention",
-    lambda d: d["decades"].update(age_convention="周岁"),
-    "$.decades.age_convention: 大限年龄只用虚岁",
-  ),
   ("yunxian-decade", _wrong_decade, "$.yunxian[2].decade: 须是覆盖该虚岁的大限地支"),
   (
     "yunxian-missing-decade",
@@ -357,17 +408,22 @@ def test_reading_keeps_results_that_current_rules_would_not_produce(full: ChartR
 
 
 @pytest.mark.parametrize("mode", [(), ("-O",)])
+@pytest.mark.parametrize("name", ["result-lunar.json", "result-civil.json"])
 def test_reading_in_a_process_without_birth_or_calendar_modules(
-  full: ChartResult, tmp_path: Path, mode: tuple[str, ...]
+  name: str, mode: tuple[str, ...]
 ) -> None:
-  saved = tmp_path / "result.json"
-  saved.write_text(dumps(full), encoding="utf-8")
   completed = subprocess.run(
-    (sys.executable, *mode, "-I", str(FIXTURES / "result_isolation.py"), str(saved)),
+    (sys.executable, *mode, "-I", str(FIXTURES / "result_isolation.py"), str(FIXTURES / name)),
     capture_output=True,
     text=True,
   )
   assert completed.returncode == 0, completed.stderr
+
+
+@pytest.mark.parametrize("name", ["result-lunar.json", "result-civil.json"])
+def test_frozen_result_file_round_trip(name: str) -> None:
+  text = (FIXTURES / name).read_text(encoding="utf-8")
+  assert dumps(loads(text)) == text
 
 
 def first(items: Sequence[_T] | None) -> _T:
@@ -388,10 +444,7 @@ SAMPLES: dict[type, Callable[[ChartResult], Any]] = {
   ResultLiunian: lambda r: first(r.liunian),
   ChartResult: lambda r: r,
 }
-# age_convention是字面量，错值抛ValueError，见MUTATIONS的age-convention。
-TYPED_FIELDS = [
-  (kind, item.name) for kind in SAMPLES for item in fields(kind) if item.name != "age_convention"
-]
+TYPED_FIELDS = [(kind, item.name) for kind in SAMPLES for item in fields(kind)]
 
 
 @pytest.mark.parametrize(

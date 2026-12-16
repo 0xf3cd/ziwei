@@ -2261,7 +2261,7 @@ CITATIONS = (
     locator="安十二宫例",
     quote="一 命宫、二兄弟、三妻妾、四子女、五财帛、六疾厄、七迁移、八奴仆、九官禄、十田宅、十一福德、十二父母",
     aspects=(EvidenceAspect.规则, EvidenceAspect.查法),
-    limits="标题后缀节选「男女俱从逆转」，后接原字「切忌莫顺去」；妻妾、奴仆等为原用名，现代别名不改变顺序。",
+    limits="标题后缀节选「男女俱从逆转」，后接原字「切忌莫顺去」；书中妻妾、奴仆对应本库显示的夫妻、交友，顺序相同。",
   ),
   Citation(
     id="citation.quanshu.wuhu-yin",
@@ -4841,7 +4841,7 @@ ENTRIES = (
   ),
   KnowledgeEntry(
     id="entry.palace.twelve",
-    statement="十二宫自命宫起逆排，顺序依全书安十二宫例；宫名以原用名为准，现代别名不改变计算。",
+    statement="十二宫自命宫起逆排，顺序依全书安十二宫例；本库显示夫妻、交友，对应书中妻妾、奴仆。",
     concept_ids=("concept.palace.palaces-12",),
     variant_ids=("variant.palace.twelve",),
     citation_ids=("citation.quanshu.twelve-palaces",),

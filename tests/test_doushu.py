@@ -681,13 +681,34 @@ def test_alias_installs_by_file_without_resolving_another_primary(
 ) -> None:
   calls: list[tuple[tuple[str, ...], Path]] = []
   monkeypatch.setattr(doushu, "run", lambda command, *, cwd: calls.append((tuple(command), cwd)))
+  monkeypatch.setattr(
+    "tools.consumption.run", lambda command, *, cwd: calls.append((tuple(command), cwd))
+  )
   doushu.consume_alias(alias_wheel, VERSION, tmp_path)
   assert calls[0][0][-2:] == ("--no-deps", str(alias_wheel))
   assert calls[1][0][:3] == ("uv", "pip", "check")
-  executions = [command for command, cwd in calls[2:]]
+  executions = [command for command, cwd in calls[2:6]]
   assert [command[-1] for command in executions] == ["doushu", "ziwei", "doushu", "ziwei"]
   assert all("-I" in command for command in executions)
   assert ["-O" in command for command in executions] == [False, False, True, True]
+  python = tmp_path / "consumer" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+  fixtures = ROOT / "tests/fixtures"
+  assert calls[6:] == [
+    (
+      (
+        str(python),
+        *mode,
+        "-I",
+        str(fixtures / "result_isolation.py"),
+        str(fixtures / name),
+        "doushu",
+        "--installed",
+      ),
+      tmp_path,
+    )
+    for mode in ((), ("-O",))
+    for name in ("result-lunar.json", "result-civil.json")
+  ]
   assert all(cwd == tmp_path for _, cwd in calls[2:])
   with pytest.raises(ValueError, match="outside the repository"):
     doushu.consume_alias(alias_wheel, VERSION, ROOT / "consumer")
