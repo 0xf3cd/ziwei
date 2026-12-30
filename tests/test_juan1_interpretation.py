@@ -76,10 +76,8 @@ def _check_entries(catalog: Catalog, reference: dict[str, Any]) -> None:
     assert entry.citation_ids == tuple(c["id"] for c in row["citations"])
     expected_status = PremiseStatus.已明确 if row["kind"] == "nature" else PremiseStatus.待定
     assert entry.premise_status is expected_status
-    assert entry.curation is CurationStatus.已整理 and not entry.show_by_default
-    assert entry.statement and entry.premises and entry.limits and entry.recheck
-    assert entry.recheck != "以后再研究。"
-    assert entry.tracking_url == "https://github.com/0xf3cd/ziwei/issues/11"
+    assert entry.curation is CurationStatus.已整理
+    assert entry.statement and entry.premises and entry.limits
     assert row["required"]["statement"] and row["required"]["premises"]
     for field, fragments in row["required"].items():
       value = getattr(entry, field)
@@ -93,7 +91,7 @@ def _check_entries(catalog: Catalog, reference: dict[str, Any]) -> None:
       assert citation.aspects == (EvidenceAspect.解释,)
       assert citation.quote == expected["quote"] and citation.quote != entry.statement
       assert citation.locator == "诸星问答论/" + row["section"] + "/" + expected["part"]
-      assert citation.limits
+      assert citation.limits == expected["limits"], citation.id
       spans = expected["spans"]
       assert all(0 <= s["start"] < s["end"] for s in spans)
       assert [s["line"] for s in spans] == list(range(spans[0]["line"], spans[-1]["line"] + 1))
@@ -143,12 +141,12 @@ def test_all_entries_survive_topic_selection_and_json(
     document = json.loads(json.dumps(selected.to_dict(), ensure_ascii=False))
     assert len(document["entries"]) == 1
     entry = document["entries"][0]
-    assert entry["concept_ids"] == row["concept_ids"] and not entry["show_by_default"]
+    assert entry["concept_ids"] == row["concept_ids"]
     original = catalog.get(identifier)
     assert isinstance(original, KnowledgeEntry)
     for field in ("premises", "exceptions", "alternatives", "citation_ids"):
       assert entry[field] == list(getattr(original, field))
-    assert entry["limits"] == original.limits and entry["recheck"] == original.recheck
+    assert entry["limits"] == original.limits
     assert {c["id"]: c["quote"] for c in document["citations"]} == {
       c["id"]: c["quote"] for c in row["citations"]
     }
@@ -209,7 +207,10 @@ def test_new_topics_keep_annual_and_sihua_meanings_separate() -> None:
     ("lucun-dushou", "premises", "无吉化", "有吉化"),
     ("tianma-erxian", "limits", "折鞭马", "吉马"),
     ("huoxing-tanlang", "premises", "三方无杀破", "无附加条件"),
-    ("huoxing-tanlang", "statement", "中年后始兴", "少年即兴"),
+    ("huoxing-tanlang", "statement", "中年以后才兴盛", "少年即兴"),
+    ("huoxing-tanlang", "statement", "封侯居上将", "封侯拜将"),
+    ("wenchang-jiaji", "premises", "尚未核定", "已经确定"),
+    ("hualu-nature", "premises", "题名", "别处"),
     ("lingxing-tanlang", "statement", "官禄不宁", "官禄必吉"),
     ("huaji-sisha", "premises", "同宫又兼四杀共处", "单逢化忌"),
     ("liunian-changqu", "alternatives", "待核", "已定"),
@@ -277,7 +278,6 @@ def test_check_rejects_same_section_statement_swap(
     "source",
     "lineage",
     "layer",
-    "display",
     "status",
     "missing",
     "second-quote",
@@ -325,7 +325,6 @@ def test_check_rejects_source_and_record_damage(reference: dict[str, Any], defec
     entry = catalog.get("entry.interpretation.lingxing-tanlang")
     assert isinstance(entry, KnowledgeEntry)
     entry_changes: dict[str, dict[str, Any]] = {
-      "display": {"show_by_default": True, "premise_status": PremiseStatus.已明确},
       "status": {"premise_status": PremiseStatus.已明确},
       "missing": {},
       "second-quote": {"citation_ids": entry.citation_ids[:1]},
@@ -341,6 +340,22 @@ def test_check_rejects_source_and_record_damage(reference: dict[str, Any], defec
     )
   with pytest.raises((AssertionError, KeyError)):
     _check_entries(catalog, reference)
+
+
+def test_check_rejects_swapped_song_contexts(reference: dict[str, Any]) -> None:
+  catalog = load_catalog()
+  _check_entries(catalog, reference)
+  first, second = catalog.references("entry.interpretation.lingxing-tanlang")
+  assert first.limits != second.limits
+  swapped = {first.id: second.limits, second.id: first.limits}
+  damaged = replace(
+    catalog,
+    citations=tuple(
+      replace(c, limits=swapped[c.id]) if c.id in swapped else c for c in catalog.citations
+    ),
+  )
+  with pytest.raises(AssertionError, match=first.id):
+    _check_entries(damaged, reference)
 
 
 def test_reference_html_preserves_quotes_and_shared_entry(reference: dict[str, Any]) -> None:

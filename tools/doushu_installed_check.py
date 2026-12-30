@@ -84,7 +84,7 @@ def main(version: str, expectations: Path, first: str) -> None:
     entries = catalog.filter_entries(
       concept_id=concept.id, source_id="source.quanshu-juan1-wikisource"
     )
-    if len(entries) != 2 or any(entry.show_by_default for entry in entries):
+    if len(entries) != 2 or entries[0].citation_ids == entries[1].citation_ids:
       raise ValueError("Alias star interpretation query differs")
   for name, suffixes in (
     ("流年昌曲", ("liunian-changqu",)),
@@ -99,10 +99,8 @@ def main(version: str, expectations: Path, first: str) -> None:
       raise ValueError("Alias annual, sihua or shared interpretation query differs")
     document = json.loads(json.dumps(catalog.select_entries([e.id for e in entries]).to_dict()))
     if (
-      any(
-        e["show_by_default"] or not e["premises"] or not e["citation_ids"]
-        for e in document["entries"]
-      )
+      len(document["entries"]) != len(entries)
+      or any(not e["premises"] or not e["citation_ids"] for e in document["entries"])
       or not document["citations"]
     ):
       raise ValueError("Alias interpretation JSON lost conditions or citations")

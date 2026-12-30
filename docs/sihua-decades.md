@@ -100,4 +100,4 @@ True
 
 大限的虚岁与含首尾区间依据论坛原例，讲义存档正文另支持局数起限；限度见[大限条目](knowledge-reference.md#entry.decades.xusui-inclusive)。
 这些材料不规定实际换岁日期；《全书》的[邻宫起限异文](knowledge-reference.md#entry.decades.quanshu-adjacent)只记在知识目录，不执行。
-规则可以计算，不代表对应知识条目可以默认展示或用来解释某张命盘。
+计算四化和大限时，库不会判断某张命盘是否满足解释条目的前提。

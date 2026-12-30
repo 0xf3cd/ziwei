@@ -48,10 +48,10 @@ cases = [
   lambda: Concept(id="not an id", name="x", kind=ConceptKind.星曜),
   lambda: replace(c, concepts=(*c.concepts, c.concepts[0])),
   lambda: replace(c, citations=(replace(c.citations[0], source_id="source.unknown"),)),
-  lambda: c.filter_entries(show_by_default=1),
-  lambda: c.filter_entries(show_by_default=0),
-  lambda: replace(c.entries[0], show_by_default=1),
-  lambda: replace(c.entries[0], show_by_default=None),
+  lambda: c.filter_entries(show_by_default=False),
+  lambda: replace(c.entries[0], premises=()),
+  lambda: replace(c.sources[0], url="relative"),
+  lambda: replace(c.entries[0], alternatives=("孤立读法",)),
   lambda: replace(
     c,
     variants=tuple(
@@ -64,7 +64,7 @@ cases = [
   lambda: replace(c.citations[0], layer="原文"),
   lambda: c.topic("source.quanshu-wikisource"),
   lambda: c.search_entries("  "),
-  lambda: c.search_entries("闰月", show_by_default=1),
+  lambda: c.search_entries("闰月", show_by_default=None),
   lambda: c.select_entries("entry.star.tiankong-year"),
   lambda: c.select_entries(["concept.star.tiankong"]),
 ]

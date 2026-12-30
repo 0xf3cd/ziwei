@@ -258,5 +258,5 @@ True
 - [固定软件调用链](knowledge-reference.md#source.iztro-liunian-date)支持立春**日期级**行为，作为具名兼容政策；
   调用链上的几个库只算一路来源。
 
-两种日期政策的限度与复核条件见[初一](knowledge-reference.md#entry.liunian.lunar-new-year)与
+两种日期政策的依据和适用范围见[初一](knowledge-reference.md#entry.liunian.lunar-new-year)与
 [立春日期](knowledge-reference.md#entry.liunian.lichun-date)条目。

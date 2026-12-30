@@ -187,8 +187,6 @@ def _tongxian_boundary_rows() -> list[tuple[str, ...]]:
 
 
 def _value(value: object, ids: set[str]) -> str:
-  if isinstance(value, bool):
-    return str(value)
   if isinstance(value, str):
     text = escape(value)
     if value in ids:
@@ -389,8 +387,6 @@ class KnowledgeTargets(HTMLParser):
 
 
 def _member_text(value: object) -> str:
-  if isinstance(value, bool):
-    return str(value)
   if isinstance(value, str):
     return value
   if isinstance(value, date):

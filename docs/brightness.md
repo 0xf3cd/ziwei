@@ -58,5 +58,4 @@ True
 讲义图取自[bazilives第29篇](https://bazilives.com/jingdian/ziwei-shenzao/29/)的fig-27，
 对照范围与原字处理见[来源记录](knowledge-reference.md#source.wangtingzhi-bazilives-brightness)。
 
-知识目录中的[表与出处](knowledge-reference.md#entry.brightness.quanshu-juan2)记录来源状态、限度与复核条件，
-暂不默认展示；可执行的查询不代表底本已校。
+知识目录中的[表与出处](knowledge-reference.md#entry.brightness.quanshu-juan2)记录所用版本和校核范围。

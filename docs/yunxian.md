@@ -109,8 +109,8 @@
 >>> catalog = load_catalog()
 >>> catalog.get(through.boundary.rule_id).definition == through.boundary.definition
 True
->>> catalog.get('entry.tongxian.classical-unresolved').show_by_default
-False
+>>> catalog.get('entry.tongxian.classical-unresolved').premise_status.value
+'前提待定'
 ```
 
 [小限条目](knowledge-reference.md#entry.xiaoxian.year-branch-gender)记录四组起宫和男顺女逆；
@@ -125,5 +125,5 @@ False
 古籍录文另提七八九岁或十五命宫；完整的后续宫位与童限结束条件仍待核定，
 详见[待定条目](knowledge-reference.md#entry.tongxian.classical-unresolved)。当前两种边界采用上述现代文本的停止说法。
 
-目前还缺能验证起限当岁边界的完整外部盘例，相关知识条目暂不进入默认展示。核验进展见
+目前还缺能验证起限当岁边界的完整外部盘例。核验进展见
 [#71](https://github.com/0xf3cd/ziwei/issues/71)及[#43](https://github.com/0xf3cd/ziwei/issues/43)。

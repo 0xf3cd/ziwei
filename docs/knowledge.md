@@ -23,15 +23,13 @@
 >>> leap = catalog.get("entry.leap-month.month-stars-scope")
 >>> leap.alternatives
 ('闰月例只约束命宫与身宫', '闰月例同时约束其他月系星')
->>> leap.show_by_default
-False
+>>> leap in pending
+True
 >>> reference = catalog.references("entry.tianma.year-branch")[0]
 >>> reference.quote
 '论本生年支'
 >>> catalog.get(reference.source_id).status is SourceStatus.已核
 True
->>> catalog.filter_entries(show_by_default=True)
-()
 ```
 
 `find()`查完整名称及显式别名，忽略首尾空白与大小写，歧义返回全部匹配，不静默取第一条。
@@ -45,16 +43,12 @@ True
 `get()`本身不限制记录种类；查询不按名称替代标识，其他无效值也显式失败。
 `concept_id`、`school_id`、`variant_id`、`source_id`等参数接收稳定标识字符串，如`concept.star.wenchang`，
 不接收`Star.文昌`或概念对象；按状态或种类筛选的参数仍接收对应枚举成员。
-`show_by_default=None`（默认）不按展示资格筛选，`True`只取可默认展示条目，`False`只取暂不默认展示条目。
-该参数只接受`bool`或`None`，不把`0`、`1`或字符串转换成布尔值。
 概念过滤和引用查询包含条目直接关联的概念，以及关联变体所属的概念和流派；
 不递归展开概念之间的相关链接。
 记录和目录会把输入序列复制成元组；修改调用方原列表不会改动已经构造的目录。
 
-默认展示指`filter_entries(show_by_default=True)`筛出的条目，条件见[状态说明](#状态需要分开表达)。
-当前内置条目均不进入默认展示：有的只核到电子录文或转录页，有的前提尚待裁定，有的只有一路独立出处。
-规则可以执行不等于对应条目可以默认展示；`filter_entries()`默认检索全部条目，
-所以仍能比较分歧与查看待决材料。
+不传筛选条件时，`filter_entries()`返回全部条目，包括前提待定的条目。
+上例的`pending`只含前提待定的条目。要查所引版本是否已核，请看来源的`status`。
 亮度表及校异通过[具名表条目](knowledge-reference.md#entry.brightness.quanshu-juan2)关联原引与来源，
 其中固定录文已核、底本未核、讲义图原书待核分别记录；完整范围见[亮度指南](brightness.md)。
 
@@ -62,7 +56,7 @@ True
 [闰月例能否用于同书其他安星段落](knowledge-reference.md#entry.leap-month.month-stars-scope)仍保留两种读法。
 调用者可分别选择命身与月系归月；月系未另指定时跟随命身，辅弼、月马与刑姚共用月系选择，
 见[项目组合](knowledge-reference.md#entry.star.month-policy-composition)及[配置示例](stars.md#归月与失败边界)。
-条目并列记录书本上下文和固定软件行为，推荐半月法不改变默认展示资格。
+条目分别说明书中的上下文和指定版本软件的行为。
 [晚子时归次日](knowledge-reference.md#entry.day-rollover.late-zi)登记项目已有选项，但不编造其外部出处。
 [换年](knowledge-reference.md#concept.policy.year-boundary)区分正月初一与立春：前者记录《精成》网页的春节生年句，
 后者只登记项目已有选项。历书能给立春时刻，不能证明术数应采用立春换年。
@@ -76,9 +70,8 @@ True
 年度十二宫使用[独立的太岁起宫规则](knowledge-reference.md#entry.liunian.twelve-palaces)，
 不把旧的命宫落支条目扩成完整十二宫说明。[讲义表的年度四化](knowledge-reference.md#entry.liunian.sihua-wangtingzhi-lecture)
 分别关联完整表、年度查法与直接例；查询用法及六列文本表示例见[流年指南](liunian.md#从出生记录读取年度十二宫)。
-待决条目保存具体复核动作（`recheck`）与跟进讨论入口（`tracking_url`）；issue关闭不表示争议已经解决。
-`RuleVariant.tracking_url`保留实现议题的历史链接；火铃异读、相关称名、归月范围与换年／子时出处等未决事项，由
-[来源研究](https://github.com/0xf3cd/ziwei/issues/43)跟进，不把实现交付当作文献结论。
+火铃异读、星曜称名、归月范围、换年与子时口径的待核出处见
+[#43](https://github.com/0xf3cd/ziwei/issues/43)，可按条目标识查找。
 
 ### 按星名查安星规则
 
@@ -125,7 +118,7 @@ True
 ```
 
 “六辛逢虎马”只在原引中命中。`search_entries()`搜索条目的陈述、前提、例外、备选读法、
-限度和复核动作，以及条目引用的引文原文、定位和限度；不搜索概念名或变体说明，名称仍用`find()`。
+限度，以及所引原文、定位和引文限度；不搜索概念名或变体说明，名称仍用`find()`。
 查询忽略首尾空白与大小写，不转换简繁；无命中返回空元组。
 查询不是字符串时抛`TypeError`，去除首尾空白后为空时抛`ValueError`。
 筛选参数与`filter_entries()`相同，条件对条目取交集。`source_id`只要求条目引用该来源，
@@ -174,8 +167,8 @@ True
 >>> import json
 >>> document = json.loads(json.dumps(topic.to_dict(), ensure_ascii=False))
 >>> entry = next(item for item in document["entries"] if item["id"] == pending.id)
->>> entry["premise_status"], entry["show_by_default"]
-('前提待定', False)
+>>> entry["premise_status"]
+'前提待定'
 >>> entry["alternatives"] == list(pending.alternatives)
 True
 ```
@@ -207,7 +200,7 @@ True
 (knowledge-interpretations)=
 ### 按星曜和来源查解释
 
-《紫微斗數全書》卷一的《诸星问答论》提供十四主星各一条星性描述（书中如何称述星曜）和一条带条件解释，共28条；
+《紫微斗數全書》卷一的《诸星问答论》提供十四主星各一条星性描述和一条带条件解释，共28条；
 另有天空地劫、天伤天使、天刑、天姚、天哭天虚五节各两条，两组合计38条。
 昌曲、流年昌曲、辅弼魁钺、禄存、天马、四化、羊陀火铃及两篇总论等十八节再提供33条，
 目录现有71条选定解释。
@@ -228,10 +221,10 @@ True
 >>> conditional = entries[1]
 >>> print(catalog.references(conditional.id)[0].quote)
 無輔弼同行則為孤君，雖美玉不足。
->>> conditional.premises[-1]
-'原文所说的无辅弼同行成立；同行的具体范围待核。'
->>> conditional.show_by_default
-False
+>>> conditional.premises
+('这段说的是紫微与身命的关系。', '紫微没有辅弼同行。')
+>>> conditional.limits
+'怎样才算同行，是否须同宫，或三方会照也算，尚未核定。'
 ```
 
 示例用`entries[1]`读取列表中的辅弼条件条目。将`catalog.find("紫微")`改为`catalog.find("武曲")`，
@@ -247,8 +240,6 @@ False
 '武曲与天府同宫。'
 >>> wuqu.premise_status is PremiseStatus.已明确
 True
->>> wuqu.show_by_default
-False
 ```
 
 `statement`是仓内归纳，可以并列概括原文的几种说法；`exceptions`保存对这些说法的转折或限定。
@@ -256,9 +247,7 @@ False
 星性条目的`premises`通常说明收录了原文的哪一部分；带条件解释则记录条件、条件之间的区别和待核范围。
 条目中的“答曰”引出对节题问句的回答，“歌曰”引出歌诀。
 这些记录说明书中对星曜、四化含义与年度条件的说法，查询不会检查某张命盘是否满足条件。
-上例的“已明确”只说明条目前提表达明确，武曲条目仍不默认展示。
-全部71条均可检索，但不进入默认展示；
-展示资格与出处、前提状态的区别见[状态说明](#状态需要分开表达)。
+上例中，武曲一条写明须与天府同宫，紫微一条里的“同行”范围仍待定。两条都可以检索。
 
 成对论述共用一条记录，关联两颗星。例如，天哭和天虚读到相同的两条解释：
 
@@ -308,7 +297,7 @@ True
 >>> entry.id
 'entry.interpretation.liunian-changqu'
 >>> entry.exceptions
-('末句说二星在巳酉得地不富即贵，但不能耐久。',)
+('末句说二星在巳酉得地，不富即贵，但不能耐久。',)
 >>> entry.premise_status is PremiseStatus.待定
 True
 ```
@@ -322,8 +311,9 @@ True
 ['擎羊', '陀罗', '火星', '铃星']
 ```
 
-来源、文本层次与复核动作见[卷一来源记录](knowledge-reference.md#source.quanshu-juan1-wikisource)
-及其关联条目；其他星曜的解释覆盖由[#77](https://github.com/0xf3cd/ziwei/issues/77)追踪。
+录文版本与文本层次见[卷一来源记录](knowledge-reference.md#source.quanshu-juan1-wikisource)。
+纸本核对事项见[#11](https://github.com/0xf3cd/ziwei/issues/11)，其他星曜的解释覆盖见
+[#77](https://github.com/0xf3cd/ziwei/issues/77)。
 
 ## 记录与归属
 
@@ -388,7 +378,6 @@ True
 
 记录每份来源说明了哪一层、没有说明哪一层。原文未写是否把起始宫位算作第一宫时，须通过例解判断；
 找不到例解就并列保留两种读法。同名异物、转抄冒充独立来源、底本差异都可能改变结论。
-`recheck`写明要取得什么新材料、复核哪一处，不只写“以后再研究”。
 
 解释文本的支持层次另记为`EvidenceAspect.解释`，不套进安星规则或查法。
 `filter_sources(aspect=)`按引文支持层次筛来源；它不将条目分成星性或条件两种类型。
@@ -400,9 +389,9 @@ True
 |---|---|---|
 | 所列出处核实了吗？ | `Source.status` | `SourceStatus`：所列版本已核或版本待核 |
 | 条目前提已表达清楚了吗？ | `KnowledgeEntry.premise_status` | `PremiseStatus`：已明确或待定 |
-| 条目可以默认展示吗？ | `KnowledgeEntry.show_by_default` | `bool`：须显式指定 |
+| 条目整理完了吗？ | `KnowledgeEntry.curation` | `CurationStatus`：已整理或待整理 |
 
-整理进度另由`KnowledgeEntry.curation`记录。类型说明见[记录类型与状态API](api.md#记录类型与状态)。
+类型说明见[记录类型与状态API](api.md#记录类型与状态)。
 `Source.lineage_id`是同路转录材料的归组标识；按它过滤不等于计算独立来源数。
 
 出处核实不能单独证明适用；检索到相关陈述，也不能证明它适用于当前盘。
@@ -410,14 +399,13 @@ True
 
 来源状态只回答所列版本是否已核：维基文库的固定修订可以标为已核，而它的底本仍可能未确认；
 转录页的文字可已读，但原著版本未核时继续标待核。谱系键仅用于归并同路材料，不计算独立来源数。
-默认展示须由整理者显式指定，且前提明确、整理完成、引文所指来源已核；这些检查仍不证明某张盘满足前提。
 
 ### 简称与限度的位置
 
 指南中的《全书》指维基文库《紫微斗數全書/卷二》固定修订1963110的简体录文；中州派讲义指王亭之
 《紫微斗数初级讲义》及同路网页转录；《精成》指《紫微斗數精成》网页或列明的下载件。
 每个来源的版本、谱系与限度记在[参考页](knowledge-reference.md#records-sources)的来源记录里，
-每条规则和解释的前提、限度与复核动作（`limits`、`recheck`）记在对应条目里，指南不另抄一份。
+每条规则和解释的前提与限度见对应条目的`premises`和`limits`。
 
-公开语料只收必要短引和仓内说明，不转载现代全文；没有原文的地方保留空引用及具体检索动作，
-不写成“古籍没有”。查询条目本身不执行四化、天马或归月换日计算。
+公开语料只收必要短引和仓内说明，不转载现代全文。`citation_ids`为空表示本条未附原引。
+查询条目本身不执行四化、天马或归月换日计算。

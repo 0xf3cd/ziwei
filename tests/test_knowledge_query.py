@@ -39,8 +39,7 @@ def test_read_leap_topic_and_compare_sources() -> None:
   sources = {source.lineage_id for source in topic.sources if source.id in source_ids}
   assert sources == {"lineage.jingcheng-golla", "lineage.zhongyi999-paimingpan"}
   for entry in topic.entries:
-    assert entry.premises and entry.limits and entry.recheck
-    assert not entry.show_by_default
+    assert entry.premises and entry.limits
     assert topic.references(entry.id) == catalog.references(entry.id)
 
 
@@ -66,6 +65,8 @@ def test_ambiguous_names_keep_separate_readings() -> None:
     ("春節", "entry.year-boundary.lunar-new-year"),
     ("春节", "entry.year-boundary.lunar-new-year"),
     ("前一位丑宫即安天空", "entry.star.tiankong-year"),
+    ("女命加吉得地", "entry.interpretation.wenchang-jiaji"),
+    ("四殺沖破", "entry.interpretation.wenchang-jiaji"),
   ],
 )
 def test_real_body_and_quote_search(text: str, identifier: str) -> None:
@@ -80,6 +81,10 @@ def test_real_body_and_quote_search(text: str, identifier: str) -> None:
   assert catalog.search_entries("没有任何相同正文xyz") == ()
 
 
+def test_research_notes_are_not_searchable() -> None:
+  assert load_catalog().search_entries("具版次卷一纸本") == ()
+
+
 def test_search_intersection_and_order() -> None:
   catalog = load_catalog()
   filters: dict[str, Any] = dict(
@@ -87,12 +92,11 @@ def test_search_intersection_and_order() -> None:
     variant_id="variant.tianma.month-branch",
     source_id="source.zhongyi999-paimingpan",
     premise_status=PremiseStatus.已明确,
-    show_by_default=False,
     curation=CurationStatus.已整理,
   )
   result = catalog.search_entries("月", **filters)
   assert [entry.id for entry in result] == ["entry.tianma.month-branch"]
-  assert catalog.search_entries("月", **{**filters, "show_by_default": True}) == ()
+  assert catalog.search_entries("月", **{**filters, "curation": CurationStatus.待整理}) == ()
   matches = catalog.search_entries("月")
   ids = {entry.id for entry in matches}
   assert matches == tuple(entry for entry in catalog.entries if entry.id in ids)
@@ -106,7 +110,6 @@ def test_search_intersection_and_order() -> None:
     "exceptions",
     "alternatives",
     "limits",
-    "recheck",
     "quote",
     "locator",
     "citation_limits",
@@ -142,7 +145,6 @@ def test_search_does_not_convert_scripts_or_search_names() -> None:
     statement="OnlyTraditional繁體",
     premises=("premise",),
     limits="limit",
-    recheck="recheck",
   )
   catalog = replace(
     catalog,
@@ -304,6 +306,9 @@ def test_selection_rejects_invalid_identifiers(
 
 
 def _check_document(document: dict[str, Any], catalog: Catalog) -> None:
+  for entry in document["entries"]:
+    assert not {"show_by_default", "recheck", "tracking_url"}.intersection(entry)
+  assert all("tracking_url" not in variant for variant in document["variants"])
   expected = json.loads(json.dumps(asdict(catalog), default=date.isoformat))
   assert document == expected
 
@@ -343,11 +348,14 @@ def test_json_consumer_preserves_every_field_and_returns_independent_containers(
   _check_document(catalog.to_dict(), catalog)
 
 
-@pytest.mark.parametrize("defect", ["source", "premises", "lineage", "concept", "quote"])
+@pytest.mark.parametrize("defect", ["source", "premises", "lineage", "concept", "quote", "old-key"])
 def test_json_consumer_rejects_wrong_bindings_and_lost_context(defect: str) -> None:
   catalog = load_catalog().topic("concept.policy.leap-month")
   document: dict[str, Any] = catalog.to_dict()
-  if defect == "source":
+  _check_document(document, catalog)
+  if defect == "old-key":
+    document["entries"][0]["show_by_default"] = False
+  elif defect == "source":
     citation = document["citations"][0]
     citation["source_id"] = next(
       source["id"] for source in document["sources"] if source["id"] != citation["source_id"]

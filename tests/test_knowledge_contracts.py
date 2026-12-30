@@ -90,8 +90,7 @@ def test_source_readings_remain_separate_from_executable_choices() -> None:
   pending = entries["entry.star.huoling-year-only-pending"]
   forward = entries["entry.star.huoling-forward"]
   assert pending.premise_status is PremiseStatus.待定 and pending.variant_ids == ()
-  assert "未具名" in pending.statement and "例解" in pending.recheck
-  assert pending.show_by_default is False
+  assert "未具名" in pending.statement
   assert forward.premise_status is PremiseStatus.已明确
   assert forward.curation is CurationStatus.已整理
   kongjie = entries["entry.star.kongjie-hour"]
@@ -124,10 +123,8 @@ def test_lifedna_lists_three_leap_methods_without_endorsing_project_options() ->
     identifier = "citation.lifedna.opposes-" + suffix
     assert opinion.variant_ids == () and opinion.citation_ids == (identifier,)
     assert opinion.premise_status is PremiseStatus.已明确
-    assert opinion.show_by_default is False
     for prefix in ("entry.", "variant."):
       assert identifier not in {item.id for item in catalog.references(prefix + target)}
-  assert catalog.filter_entries(show_by_default=True) == ()
 
 
 def test_project_reference_text_consumes_domain_values_in_an_isolated_process(

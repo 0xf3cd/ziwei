@@ -1,7 +1,7 @@
 """知识记录、状态分离、引用与独立查询。合成夹具不作为规则来源。"""
 
 import re
-from dataclasses import FrozenInstanceError, asdict, replace
+from dataclasses import FrozenInstanceError, replace
 from datetime import date, datetime
 from typing import Any, cast
 
@@ -242,7 +242,6 @@ def catalog() -> Catalog:
     school_ids=(school.id,),
     conditions=("测试前提",),
     option=LeapMonthPolicy.全月归本月,
-    tracking_url="https://example.org/rule",
   )
   source = Source(
     id="source.synthetic",
@@ -276,7 +275,6 @@ def catalog() -> Catalog:
     citation_ids=(citation.id,),
     premises=("合成前提",),
     premise_status=PremiseStatus.已明确,
-    show_by_default=True,
     curation=CurationStatus.已整理,
     limits="不用于命盘",
   )
@@ -295,7 +293,6 @@ def test_builtin_corpus_retains_sources_and_unresolved_premises() -> None:
   assert len({item.id for item in catalog.records}) == len(catalog.records)
   assert catalog.find("天馬") == catalog.find("tianma")
   assert len(catalog.find("庚干四化")) == 3
-  assert catalog.filter_entries(show_by_default=True) == ()
   pending = catalog.filter_entries(premise_status=PremiseStatus.待定)
   assert [item.id for item in pending] == [
     "entry.interpretation.wenchang-jiaji",
@@ -355,7 +352,6 @@ def test_builtin_corpus_retains_sources_and_unresolved_premises() -> None:
     ("月马", "月馬"),
   ):
     assert catalog.find(simplified) == catalog.find(traditional)
-  assert all(item.recheck and item.tracking_url for item in catalog.entries)
   assert {item.status for item in catalog.sources} == {SourceStatus.已核, SourceStatus.待核}
   citations = {item.id: item for item in catalog.citations}
   assert citations["citation.quanshu.geng"].quote == "庚日武阴同为首"
@@ -400,8 +396,6 @@ def test_adjacent_decades_stays_pending_without_borrowing_current_implementation
   entry = catalog.get("entry.decades.quanshu-adjacent")
   assert isinstance(entry, KnowledgeEntry)
   assert entry.premise_status is PremiseStatus.待定
-  assert entry.show_by_default is False
-  assert entry not in catalog.filter_entries(show_by_default=True)
   quote = catalog.references(entry.id)[0].quote
   assert quote == "阳男阴女从命前一宫起顺行 是父母宫。阴男阳女从命后一宫起逆行 是兄弟宫"
 
@@ -426,13 +420,11 @@ def test_queries_preserve_alias_ambiguity_and_intersection(catalog: Catalog) -> 
       variant_id="variant.synthetic",
       source_id="source.synthetic",
       premise_status=PremiseStatus.已明确,
-      show_by_default=True,
       curation=CurationStatus.已整理,
     )
     == catalog.entries
   )
   assert catalog.filter_entries(concept_id="concept.school.synthetic") == catalog.entries
-  assert catalog.filter_entries(show_by_default=False) == ()
   assert catalog.filter_entries(premise_status=PremiseStatus.待定) == ()
   assert catalog.filter_entries(curation=CurationStatus.待整理) == ()
   assert catalog.filter_sources() == catalog.sources
@@ -470,62 +462,6 @@ def test_references_deduplicate_in_catalog_order(catalog: Catalog) -> None:
   assert both.references("concept.synthetic") == catalog.citations
   assert both.references("concept.school.synthetic") == catalog.citations
   assert both.filter_entries(source_id="source.synthetic") == (first, second)
-
-
-def test_source_and_premise_do_not_grant_default_display(catalog: Catalog) -> None:
-  entry = replace(
-    catalog.entries[0],
-    show_by_default=False,
-    premise_status=PremiseStatus.待定,
-    curation=CurationStatus.待整理,
-    recheck="核合成例",
-    tracking_url="https://example.org/recheck",
-    alternatives=("读法一", "读法二"),
-  )
-  held = replace(catalog, entries=(entry,))
-  assert held.sources[0].status is SourceStatus.已核
-  assert held.filter_entries(show_by_default=True) == ()
-  understood = replace(
-    held,
-    entries=(replace(entry, premise_status=PremiseStatus.已明确, curation=CurationStatus.已整理),),
-  )
-  assert understood.filter_entries(show_by_default=True) == ()
-  assert understood.entries[0].show_by_default is False
-  assert catalog.filter_entries(show_by_default=True) == catalog.entries
-
-
-def test_default_display_filter_distinguishes_both_values_and_no_filter(catalog: Catalog) -> None:
-  visible = catalog.entries[0]
-  withheld = replace(
-    visible,
-    id="entry.withheld",
-    show_by_default=False,
-    curation=CurationStatus.待整理,
-    recheck="补全合成材料",
-    tracking_url="https://example.org/recheck",
-  )
-  mixed = replace(catalog, entries=(visible, withheld))
-  assert mixed.filter_entries() == (visible, withheld)
-  assert mixed.filter_entries(show_by_default=None) == (visible, withheld)
-  assert mixed.filter_entries(show_by_default=True) == (visible,)
-  assert mixed.filter_entries(show_by_default=False) == (withheld,)
-  assert mixed.filter_entries(show_by_default=True, curation=CurationStatus.待整理) == ()
-  assert mixed.filter_entries(show_by_default=False, curation=CurationStatus.待整理) == (withheld,)
-
-
-@pytest.mark.parametrize("value", [0, 1, 0.0, 1.0, "", "True", ConceptKind.星曜, [], {}])
-def test_default_display_requires_bool_without_coercion(catalog: Catalog, value: Any) -> None:
-  with pytest.raises(TypeError, match="show_by_default"):
-    replace(catalog.entries[0], show_by_default=value)
-  with pytest.raises(TypeError, match="show_by_default"):
-    catalog.filter_entries(show_by_default=value)
-
-
-def test_entry_default_display_must_be_explicit(catalog: Catalog) -> None:
-  values = asdict(catalog.entries[0])
-  del values["show_by_default"]
-  with pytest.raises(TypeError, match="show_by_default"):
-    KnowledgeEntry(**values)
 
 
 def test_frozen_records_isolate_input_sequences(catalog: Catalog) -> None:
@@ -679,12 +615,8 @@ def test_invalid_variants(catalog: Catalog, field: str, value: Any, error: type[
     ("concept_ids", (), ValueError),
     ("premises", (), ValueError),
     ("alternatives", ("只有一读",), ValueError),
-    ("premise_status", PremiseStatus.待定, ValueError),
-    ("curation", CurationStatus.待整理, ValueError),
-    ("show_by_default", None, TypeError),
-    ("recheck", [], TypeError),
-    ("tracking_url", [], TypeError),
-    ("tracking_url", "relative", ValueError),
+    ("premise_status", "前提待定", TypeError),
+    ("curation", "待整理", TypeError),
   ],
 )
 def test_invalid_entries(catalog: Catalog, field: str, value: Any, error: type[Exception]) -> None:
@@ -692,13 +624,27 @@ def test_invalid_entries(catalog: Catalog, field: str, value: Any, error: type[E
     replace(catalog.entries[0], **{field: value})
 
 
-def test_withheld_entries_require_action_and_tracking(catalog: Catalog) -> None:
-  with pytest.raises(ValueError, match="翻案条件"):
-    replace(catalog.entries[0], show_by_default=False)
-  with pytest.raises(ValueError, match="URL"):
-    replace(catalog.entries[0], show_by_default=False, recheck="查原段")
-  value = replace(catalog.entries[0], recheck="额外说明", tracking_url="https://example.org/track")
-  assert value.show_by_default is True
+def test_entry_status_filters_are_independent_of_source(catalog: Catalog) -> None:
+  (first,) = catalog.entries
+  draft = replace(first, id="entry.draft", curation=CurationStatus.待整理)
+  pending = replace(first, id="entry.pending", premise_status=PremiseStatus.待定)
+  mixed = replace(catalog, entries=(first, draft, pending))
+  assert mixed.filter_entries(curation=CurationStatus.待整理) == (draft,)
+  assert mixed.filter_entries(premise_status=PremiseStatus.待定) == (pending,)
+  assert (
+    mixed.filter_entries(premise_status=PremiseStatus.待定, curation=CurationStatus.待整理) == ()
+  )
+
+
+def test_removed_knowledge_fields(catalog: Catalog) -> None:
+  for record, field in (
+    (catalog.entries[0], "show_by_default"),
+    (catalog.entries[0], "recheck"),
+    (catalog.entries[0], "tracking_url"),
+    (catalog.variants[0], "tracking_url"),
+  ):
+    with pytest.raises(AttributeError):
+      getattr(record, field)
 
 
 def test_duplicate_and_dangling_references_rejected(catalog: Catalog) -> None:
@@ -720,13 +666,6 @@ def test_duplicate_and_dangling_references_rejected(catalog: Catalog) -> None:
     replace(catalog, variants=(replace(catalog.variants[0], school_ids=("concept.synthetic",)),))
   with pytest.raises(TypeError):
     replace(catalog, entries=(catalog.sources[0],))  # type: ignore[arg-type]
-
-
-def test_default_eligibility_needs_explicit_verified_citations(catalog: Catalog) -> None:
-  with pytest.raises(ValueError, match="已核来源"):
-    replace(catalog, entries=(replace(catalog.entries[0], citation_ids=()),))
-  with pytest.raises(ValueError, match="已核来源"):
-    replace(catalog, sources=(replace(catalog.sources[0], status=SourceStatus.待核),))
 
 
 def test_variant_option_must_belong_to_its_concept(catalog: Catalog) -> None:
@@ -764,8 +703,8 @@ def test_dangling_citation_is_rejected_even_without_entries(catalog: Catalog) ->
     (lambda c: c.references("entry.unknown"), KeyError),
     (lambda c: c.filter_entries(source_id="source.unknown"), KeyError),
     (lambda c: c.filter_entries(source_id="concept.synthetic"), ValueError),
-    (lambda c: c.filter_entries(show_by_default=1), TypeError),
-    (lambda c: c.filter_entries(show_by_default="可默认展示"), TypeError),
+    (lambda c: c.filter_entries(show_by_default=False), TypeError),
+    (lambda c: c.search_entries("月", show_by_default=False), TypeError),
     (lambda c: c.filter_entries(display=None), TypeError),
     (lambda c: c.filter_entries(default_only=True), TypeError),
     (lambda c: c.filter_entries(default_only=False), TypeError),

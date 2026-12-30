@@ -122,9 +122,6 @@ def _check_interpretations(catalog: Catalog, reference: dict[str, Any]) -> None:
     assert entry.exceptions == tuple(expected["exceptions"])
     assert entry.premise_status is PremiseStatus[expected["premise_status"]]
     assert entry.curation is CurationStatus.已整理
-    assert entry.show_by_default is False
-    assert entry.recheck and entry.tracking_url == reference["tracking_url"]
-    assert entry.recheck == expected["recheck"]
     assert entry.limits == expected["limits"]
     assert citation.quote == expected["quote"]
     assert citation.locator == expected["locator"]
@@ -133,10 +130,9 @@ def _check_interpretations(catalog: Catalog, reference: dict[str, Any]) -> None:
     assert citation.layer is TextLayer.原文
     assert citation.aspects == (EvidenceAspect.解释,)
     assert catalog.references(entry.id) == (citation,)
-    assert entry not in catalog.filter_entries(show_by_default=True)
 
 
-def test_interpretation_quotes_conditions_and_display(reference: dict[str, Any]) -> None:
+def test_interpretation_quotes_and_conditions(reference: dict[str, Any]) -> None:
   _check_interpretations(load_catalog(), reference)
 
 
@@ -154,11 +150,12 @@ def test_star_query_retains_placement_and_interpretation(
 
 
 @pytest.mark.parametrize("name,concept_id", MAJOR_STARS[2:])
-@pytest.mark.parametrize("defect", ["quote", "concept", "premise", "status", "display", "missing"])
+@pytest.mark.parametrize("defect", ["quote", "concept", "premise", "status", "missing"])
 def test_reference_rejects_new_star_damage(
   name: str, concept_id: str, defect: str, reference: dict[str, Any]
 ) -> None:
   catalog = load_catalog()
+  _check_interpretations(catalog, reference)
   row = next(
     row
     for row in reference["entries"]
@@ -182,8 +179,8 @@ def test_reference_rejects_new_star_damage(
     if defect == "concept":
       changes = {"concept_ids": ("concept.star.ziwei",)}
     elif defect == "premise":
-      changes = {"premises": entry.premises[:-1]}
-    elif defect == "status":
+      changes = {"premises": ("缺失条件",)}
+    else:
       changes = {
         "premise_status": (
           PremiseStatus.待定
@@ -191,13 +188,6 @@ def test_reference_rejects_new_star_damage(
           else PremiseStatus.已明确
         )
       }
-    else:
-      identifier = next(
-        row["id"]
-        for row in reference["entries"]
-        if row["concept_id"] == concept_id and row["kind"] == "nature"
-      )
-      changes = {"show_by_default": True}
     catalog = replace(
       catalog,
       entries=tuple(
@@ -216,21 +206,6 @@ def test_reference_rejects_lost_adjacent_condition(suffix: str, reference: dict[
     catalog,
     entries=tuple(
       replace(item, exceptions=()) if item.id == identifier else item for item in catalog.entries
-    ),
-  )
-  with pytest.raises(AssertionError):
-    _check_interpretations(catalog, reference)
-
-
-@pytest.mark.parametrize("index", range(28))
-def test_reference_rejects_placeholder_recheck(index: int, reference: dict[str, Any]) -> None:
-  catalog = load_catalog()
-  identifier = reference["entries"][index]["id"]
-  catalog = replace(
-    catalog,
-    entries=tuple(
-      replace(item, recheck="以后再研究。") if item.id == identifier else item
-      for item in catalog.entries
     ),
   )
   with pytest.raises(AssertionError):

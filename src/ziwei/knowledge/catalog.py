@@ -28,13 +28,13 @@ from ziwei.knowledge.model import (
 #: 目录查询返回的记录值类型。
 Record: TypeAlias = Concept | RuleVariant | Source | Citation | KnowledgeEntry
 _R = TypeVar("_R", bound=Record)
-_JsonValue: TypeAlias = str | bool | list["_JsonValue"] | None
+_JsonValue: TypeAlias = str | list["_JsonValue"] | None
 
 
 def _json_value(value: object) -> _JsonValue:
   if isinstance(value, StrEnum):
     return value.value
-  if value is None or isinstance(value, str | bool):
+  if value is None or isinstance(value, str):
     return value
   if isinstance(value, date):
     return value.isoformat()
@@ -100,14 +100,6 @@ class Catalog:
       ):
         for target in group:
           self._require(target, expected)
-      if entry.show_by_default and (
-        not entry.citation_ids
-        or any(
-          self._require(citation.source_id, Source).status is not SourceStatus.VERIFIED
-          for citation in self.references(entry.id)
-        )
-      ):
-        raise ValueError("默认展示条目须引用已核来源；来源已核本身不授予展示资格")
 
   @property
   def records(self) -> tuple[Record, ...]:
@@ -191,10 +183,9 @@ class Catalog:
     variant_id: str | None = None,
     source_id: str | None = None,
     premise_status: PremiseStatus | None = None,
-    show_by_default: bool | None = None,
     curation: CurationStatus | None = None,
   ) -> tuple[KnowledgeEntry, ...]:
-    """过滤条件取交集；show_by_default为None时不按展示资格筛选，为True或False时只取对应条目。"""
+    """按目录顺序返回符合全部筛选条件的条目。"""
     for value, expected in ((concept_id, Concept), (variant_id, RuleVariant), (source_id, Source)):
       if value is not None:
         self._require(value, expected)
@@ -203,8 +194,6 @@ class Catalog:
       (curation, CurationStatus),
     ):
       _filter_enum(value, expected_enum)
-    if show_by_default is not None and type(show_by_default) is not bool:
-      raise TypeError("show_by_default须为bool或None")
     return tuple(
       item
       for item in self.entries
@@ -215,7 +204,6 @@ class Catalog:
         or any(citation.source_id == source_id for citation in self.references(item.id))
       )
       and (premise_status is None or item.premise_status is premise_status)
-      and (show_by_default is None or item.show_by_default is show_by_default)
       and (curation is None or item.curation is curation)
     )
 
@@ -251,12 +239,11 @@ class Catalog:
     variant_id: str | None = None,
     source_id: str | None = None,
     premise_status: PremiseStatus | None = None,
-    show_by_default: bool | None = None,
     curation: CurationStatus | None = None,
   ) -> tuple[KnowledgeEntry, ...]:
     """在条目及其引用的引文中查子串，并对条目取筛选条件的交集。
 
-    搜索陈述、前提、例外、备选、限度、复核动作及引文的原文、定位、限度。
+    搜索陈述、前提、例外、备选读法、限度及引文的原文、定位、限度。
     source_id筛选引用该来源的条目，正文仍在条目及其全部引文中匹配。
     忽略查询首尾空白和大小写，不转换简繁；未命中返回空元组。
     查询不是字符串时抛TypeError，去除首尾空白后为空时抛ValueError。
@@ -268,7 +255,6 @@ class Catalog:
       variant_id=variant_id,
       source_id=source_id,
       premise_status=premise_status,
-      show_by_default=show_by_default,
       curation=curation,
     )
     return tuple(
@@ -282,7 +268,6 @@ class Catalog:
           *entry.exceptions,
           *entry.alternatives,
           entry.limits,
-          entry.recheck,
           *(
             value
             for citation in self.references(entry.id)

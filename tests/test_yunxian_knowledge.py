@@ -1,4 +1,4 @@
-"""运限文献、项目边界及未决知识分别保留身份，不升级来源或默认展示。"""
+"""运限文献、项目边界及未决知识分别保留身份，区分来源与前提状态。"""
 
 import json
 from importlib import import_module
@@ -35,7 +35,6 @@ def test_implemented_ids_resolve_without_extending_natal_policy_options() -> Non
     entry = catalog.get(boundary.rule_id.replace("variant.", "entry.", 1))
     assert isinstance(variant, RuleVariant) and isinstance(entry, KnowledgeEntry)
     assert entry.statement == variant.definition == boundary.definition
-    assert entry.show_by_default is False
     assert entry.premise_status is PremiseStatus.已明确
     assert "仓内解释" in entry.limits and "一路" in entry.limits
     assert {q.source_id for q in catalog.references(variant.id)} == {"source.jingcheng-pdf"}
@@ -67,18 +66,17 @@ def test_literal_pdf_quotes_and_conservative_lineage() -> None:
     assert citation.quote == reference[key]
 
 
-def test_classical_pending_is_queryable_but_not_executable_or_default() -> None:
+def test_classical_pending_is_queryable_but_not_executable() -> None:
   catalog = load_catalog()
   entry = catalog.get("entry.tongxian.classical-unresolved")
   variant = catalog.get("variant.tongxian.jielan-unresolved")
   assert isinstance(entry, KnowledgeEntry) and isinstance(variant, RuleVariant)
   assert variant.implementation is None and variant.option is None
   assert entry.premise_status is PremiseStatus.待定
-  assert not entry.show_by_default and entry.alternatives and entry.recheck
+  assert entry.alternatives
   assert "六岁后" in entry.statement and "现代" in entry.statement
   assert "命图未见" in entry.limits
   assert any(q.id == "citation.jielan.tongxian-age3" for q in catalog.references(entry.id))
-  assert not catalog.filter_entries(show_by_default=True)
 
 
 def test_generated_tables_keep_each_actual_policy_range() -> None:

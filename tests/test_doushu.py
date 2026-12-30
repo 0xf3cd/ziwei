@@ -416,11 +416,12 @@ def test_runtime_consumer_queries_every_interpreted_star(
     ("record-pickle", "record did not retain"),
     ("knowledge-query", "knowledge query differs"),
     ("interpretation-missing", "star interpretation query differs"),
-    ("interpretation-display", "star interpretation query differs"),
+    ("interpretation-citations", "star interpretation query differs"),
     ("annual-interpretation", "shared interpretation query differs"),
     ("sihua-interpretation", "shared interpretation query differs"),
     ("shared-interpretation", "shared interpretation query differs"),
     ("interpretation-json", "JSON lost conditions"),
+    ("interpretation-empty-json", "JSON lost conditions"),
     ("chart-type", "chart differs"),
     ("chart-output", "chart differs"),
     ("chinese-query", "Chinese query differs"),
@@ -460,20 +461,20 @@ def test_runtime_consumer_rejects_invalid_contracts(
       modules["doushu"].__file__ = str(ROOT / "src/doushu/__init__.py")
     case "missing-file":
       modules["doushu"].__file__ = None
-    case "native-query" | "knowledge-query" | "interpretation-missing" | "interpretation-display":
+    case "native-query" | "knowledge-query" | "interpretation-missing" | "interpretation-citations":
       original = modules["ziwei.knowledge"].load_catalog
 
       def load_catalog() -> Any:
         if defect == "native-query":
           monkeypatch.setitem(sys.modules, "celestial_calendar", ModuleType("celestial_calendar"))
           return original()
-        if defect in ("interpretation-missing", "interpretation-display"):
+        if defect in ("interpretation-missing", "interpretation-citations"):
           catalog = original()
           return replace(
             catalog,
             entries=tuple(
-              replace(item, show_by_default=True)
-              if defect == "interpretation-display"
+              replace(item, citation_ids=("citation.quanshu-juan1.pojun-jumen",))
+              if defect == "interpretation-citations"
               and item.id == "entry.interpretation.pojun-nature"
               else item
               for item in catalog.entries
@@ -502,17 +503,20 @@ def test_runtime_consumer_rejects_invalid_contracts(
       )
       monkeypatch.setattr(modules["ziwei.knowledge"], "load_catalog", lambda: changed)
       modules["doushu.knowledge"].load_catalog = modules["ziwei.knowledge"].load_catalog
-    case "interpretation-json":
+    case "interpretation-json" | "interpretation-empty-json":
       catalog_type = modules["ziwei.knowledge.catalog"].Catalog
       original_dict = catalog_type.to_dict
 
-      def lost_premises(catalog: Any) -> Any:
+      def damaged_document(catalog: Any) -> Any:
         document = original_dict(catalog)
-        for entry in document["entries"]:
-          entry["premises"] = []
+        if defect == "interpretation-empty-json":
+          document["entries"] = []
+        else:
+          for entry in document["entries"]:
+            entry["premises"] = []
         return document
 
-      monkeypatch.setattr(catalog_type, "to_dict", lost_premises)
+      monkeypatch.setattr(catalog_type, "to_dict", damaged_document)
     case "enum-pickle":
       monkeypatch.setattr(pickle, "loads", lambda data: None)
     case "record-pickle":

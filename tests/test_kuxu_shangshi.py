@@ -135,7 +135,7 @@ def test_new_rules_ownership_and_unimplemented_alternative() -> None:
   variant = catalog.get("variant.star.tianshang-tianshi-yinyang")
   assert isinstance(variant, RuleVariant) and variant.implementation is None
   entry = catalog.get("entry.star.tianshang-tianshi-yinyang")
-  assert isinstance(entry, KnowledgeEntry) and not entry.show_by_default
+  assert isinstance(entry, KnowledgeEntry)
   assert "天殇" not in Star.__members__ and catalog.find("天空") == ()
   assert catalog.find("天傷") == catalog.find("天伤")
   assert catalog.find("天虛") == catalog.find("天虚")

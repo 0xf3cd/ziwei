@@ -122,14 +122,12 @@ def test_hongluan_tianxi_knowledge_keeps_source_and_year_boundary_limits() -> No
   assert variant.definition == entry.statement == "卯宫起子年，逆数到生年支安红鸾，红鸾对宫安天喜。"
   assert variant.implementation == "ziwei.stars.place_hongluan_tianxi"
   assert variant.concept_ids == ("concept.star.hongluan", "concept.star.tianxi")
-  assert variant.tracking_url == entry.tracking_url == "https://github.com/0xf3cd/ziwei/issues/54"
   assert [citation.source_id for citation in catalog.references(entry.id)] == [
     "source.quanshu-wikisource",
     "source.jielan-tianji",
   ]
   assert "本命" in entry.premises[0] and "不另设年界" in entry.premises[1]
   assert "独立传承" in entry.limits and "完整生辰外部盘例未取得" in entry.limits
-  assert "捷览" in entry.recheck and "中州" not in entry.recheck
   assert catalog.find("紅鸞")[0].id == Star.红鸾.concept_id
 
 

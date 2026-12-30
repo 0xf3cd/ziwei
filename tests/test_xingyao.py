@@ -101,7 +101,7 @@ def test_xingyao_ownership_and_knowledge(star: Star) -> None:
   (rule,) = catalog.list_variants(concept_id=concept.id)
   assert rule.id == RULE
   entry = catalog.get("entry.star.tianxing-tianyao-month")
-  assert isinstance(entry, KnowledgeEntry) and not entry.show_by_default
+  assert isinstance(entry, KnowledgeEntry)
   assert len(catalog.references(entry.id)) == 5
   composition = catalog.get("entry.star.month-policy-composition")
   assert isinstance(composition, KnowledgeEntry)

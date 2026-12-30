@@ -318,8 +318,6 @@ def test_relation_knowledge_has_stable_identity_and_explicit_limits() -> None:
     assert isinstance(entry, KnowledgeEntry)
     assert entry.variant_ids == (f"variant.palace.{suffix}",)
     assert entry.citation_ids == citations[suffix]
-    assert entry.show_by_default is False
-    assert entry.recheck and entry.tracking_url.endswith("/issues/39")
   for identifier in ("source.ntnu-palace-glossary", "source.andy-sanfang-sizheng"):
     source = catalog.get(identifier)
     assert isinstance(source, Source) and source.layer is TextLayer.今人说明

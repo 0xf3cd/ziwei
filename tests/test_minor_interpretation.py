@@ -52,9 +52,8 @@ def _check_minor(catalog: Catalog, reference: dict[str, Any]) -> None:
     assert entry.premises == tuple(row["premises"])
     assert entry.exceptions == tuple(row["exceptions"])
     assert entry.premise_status is PremiseStatus[row["premise_status"]]
-    assert entry.curation is CurationStatus.已整理 and not entry.show_by_default
-    assert entry.limits and entry.recheck and entry.recheck != "以后再研究。"
-    assert entry.tracking_url == "https://github.com/0xf3cd/ziwei/issues/11"
+    assert entry.curation is CurationStatus.已整理
+    assert entry.limits
     expected_citations: tuple[str, ...] = ("citation.quanshu-juan1." + row["suffix"],)
     if row["suffix"].startswith("kongjie-"):
       expected_citations += ("citation.quanshu.kongjie", "citation.jielan.tiankong-year")
@@ -66,6 +65,7 @@ def _check_minor(catalog: Catalog, reference: dict[str, Any]) -> None:
     assert citation.source_id == reference["source_id"]
     assert citation.aspects == (EvidenceAspect.解释,)
     assert citation.quote == row["quote"]
+    assert citation.limits == row["citation_limits"], citation.id
     assert citation.locator == "诸星问答论/" + row["section"] + "/" + row["part"]
     assert len(citation.quote) == row["end"] - row["start"] and row["start"] >= 0
     for concept_id in entry.concept_ids:
@@ -101,7 +101,7 @@ def test_minor_source_scope_rejects_stale_claims(minor_reference: dict[str, Any]
 
 @pytest.mark.parametrize("index", range(10))
 @pytest.mark.parametrize(
-  "defect", ["quote", "concept", "premise", "exception", "status", "display", "missing"]
+  "defect", ["quote", "concept", "premise", "exception", "status", "missing"]
 )
 def test_minor_checks_reject_damage(
   minor_reference: dict[str, Any], index: int, defect: str
@@ -128,20 +128,35 @@ def test_minor_checks_reject_damage(
       changes = {"premises": ("缺失条件",)}
     elif defect == "exception":
       changes = {"exceptions": ("错误例外",)}
-    elif defect == "status":
+    else:
       changes = {
         "premise_status": PremiseStatus.待定
         if row["premise_status"] == "已明确"
         else PremiseStatus.已明确,
       }
-    else:
-      changes = {"show_by_default": True, "premise_status": PremiseStatus.已明确}
     catalog = replace(
       catalog,
       entries=tuple(replace(e, **changes) if e.id == identifier else e for e in catalog.entries),
     )
   with pytest.raises((AssertionError, KeyError)):
     _check_minor(catalog, minor_reference)
+
+
+def test_minor_rejects_swapped_citation_limits(minor_reference: dict[str, Any]) -> None:
+  catalog = load_catalog()
+  _check_minor(catalog, minor_reference)
+  (song,) = catalog.references("entry.interpretation.tianxing-nature")
+  (answer,) = catalog.references("entry.interpretation.tianxing-rumiao")
+  assert song.limits != answer.limits
+  swapped = {song.id: answer.limits, answer.id: song.limits}
+  damaged = replace(
+    catalog,
+    citations=tuple(
+      replace(c, limits=swapped[c.id]) if c.id in swapped else c for c in catalog.citations
+    ),
+  )
+  with pytest.raises(AssertionError, match=song.id):
+    _check_minor(damaged, minor_reference)
 
 
 def test_minor_reference_html_and_local_name(minor_reference: dict[str, Any]) -> None:

@@ -31,6 +31,7 @@ from ziwei.knowledge.catalog import Catalog
 from ziwei.knowledge.model import (
   Citation,
   Concept,
+  CurationStatus,
   EvidenceAspect,
   KnowledgeEntry,
   PremiseStatus,
@@ -696,11 +697,11 @@ def test_knowledge_consumer_rejects_missing_or_changed_corpus(
   "defect",
   [
     "quote",
-    "display",
     "aspect",
     "lineage",
     "statement",
     "premise-status",
+    "curation",
     "missing",
     "second-source",
     "source-renamed",
@@ -710,6 +711,7 @@ def test_knowledge_consumer_rejects_missing_or_changed_corpus(
 def test_interpretation_consumer_rejects_changed_corpus(
   defect: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+  installed_check.check_knowledge()
   catalog = load_catalog()
   identifier = "entry.interpretation.ziwei-fubi"
   if defect == "extra-entry":
@@ -783,11 +785,10 @@ def test_interpretation_consumer_rejects_changed_corpus(
   else:
     if defect == "statement":
       changes: dict[str, Any] = {"statement": catalog.references(identifier)[0].quote}
-    elif defect == "premise-status":
-      changes = {"premise_status": PremiseStatus.已明确}
+    elif defect == "curation":
+      changes = {"curation": CurationStatus.待整理}
     else:
-      identifier = "entry.interpretation.ziwei-nature"
-      changes = {"show_by_default": True}
+      changes = {"premise_status": PremiseStatus.已明确}
     catalog = replace(
       catalog,
       entries=tuple(
@@ -832,19 +833,20 @@ def test_new_interpretation_consumer_rejects_damage(
     installed_check.check_knowledge()
 
 
-@pytest.mark.parametrize("choice", [False, True])
-def test_knowledge_consumer_rejects_wrong_display_filter(
-  choice: bool, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("status", list(PremiseStatus))
+def test_knowledge_consumer_rejects_wrong_premise_filter(
+  status: PremiseStatus, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+  installed_check.check_knowledge()
   original = Catalog.filter_entries
 
   def filter_entries(self: Catalog, **criteria: Any) -> tuple[KnowledgeEntry, ...]:
-    if criteria.get("show_by_default") is choice:
-      return self.entries if choice else ()
+    if criteria.get("premise_status") is status:
+      return self.entries
     return original(self, **criteria)
 
   monkeypatch.setattr(Catalog, "filter_entries", filter_entries)
-  with pytest.raises(ValueError, match="default display filter"):
+  with pytest.raises(ValueError, match="premise status filter"):
     installed_check.check_knowledge()
 
 

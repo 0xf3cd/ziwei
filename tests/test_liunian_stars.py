@@ -211,12 +211,11 @@ def test_annual_rule_and_aliases_are_reachable_from_existing_star_concepts() -> 
   for star in (Star.禄存, Star.擎羊, Star.陀罗):
     assert variant in catalog.list_variants(concept_id=star.concept_id)
   entry = catalog.get("entry.liunian.lucun-yangtuo")
-  assert isinstance(entry, KnowledgeEntry) and not entry.show_by_default
-  assert entry.statement == variant.definition and entry.recheck
+  assert isinstance(entry, KnowledgeEntry)
+  assert entry.statement == variant.definition
   assert entry.premises and entry.limits
   assert entry.premise_status is PremiseStatus.已明确
   assert entry.curation is CurationStatus.已整理
-  assert entry.tracking_url == "https://github.com/0xf3cd/ziwei/issues/43"
   for identifier, source in (("source.jingcheng-chapter10", "source.jingcheng-golla"),):
     new, old = catalog.get(identifier), catalog.get(source)
     assert isinstance(new, Source) and isinstance(old, Source)

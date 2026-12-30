@@ -32,7 +32,13 @@ from ziwei.config import ChartConfig, DayRollover, LeapMonthPolicy, YearBoundary
 from ziwei.decades import Direction, decade_periods, place_decades
 from ziwei.ganzhi import Dizhi, Tiangan, 地支
 from ziwei.knowledge import load_catalog
-from ziwei.knowledge.model import EvidenceAspect, KnowledgeEntry, PremiseStatus, Source
+from ziwei.knowledge.model import (
+  CurationStatus,
+  EvidenceAspect,
+  KnowledgeEntry,
+  PremiseStatus,
+  Source,
+)
 from ziwei.liunian import (
   LIUNIAN_STARS_RULE_ID,
   LiunianBoundary,
@@ -512,13 +518,10 @@ def check_knowledge() -> None:
     or not document["entries"][0]["premises"]
   ):
     raise ValueError("Installed knowledge JSON lost its citation or premises")
-  for choice in (False, True):
-    expected = tuple(item for item in catalog.entries if item.show_by_default is choice)
-    if catalog.filter_entries(show_by_default=choice) != expected:
-      raise ValueError("Installed knowledge default display filter differs from its entries")
-  pending = catalog.filter_entries(premise_status=PremiseStatus.待定)
-  if not pending:
-    raise ValueError("Installed knowledge lost unresolved premises")
+  for status in PremiseStatus:
+    expected = tuple(item for item in catalog.entries if item.premise_status is status)
+    if not expected or catalog.filter_entries(premise_status=status) != expected:
+      raise ValueError("Installed knowledge lost entries in premise status filter")
   leap = catalog.get("entry.leap-month.month-stars-scope")
   if not isinstance(leap, KnowledgeEntry) or len(leap.alternatives) != 2:
     raise ValueError("Installed knowledge lost unresolved premises")
@@ -542,9 +545,9 @@ def check_knowledge() -> None:
     raise ValueError("Installed knowledge interpretation lineage changed")
   entries = catalog.filter_entries(source_id=source.id)
   if len(entries) != INTERPRETATION_ENTRY_COUNT or any(
-    entry.show_by_default or not entry.recheck or not entry.tracking_url for entry in entries
+    entry.curation is not CurationStatus.已整理 for entry in entries
   ):
-    raise ValueError("Installed knowledge interpretation entries or default display changed")
+    raise ValueError("Installed knowledge interpretation entries are incomplete")
   # 全量内容由源码侧参考核对；这里消费主星、杂曜、年度、四化与总论代表条目。
   for identifier, quote in (
     ("entry.interpretation.ziwei-fubi", "無輔弼同行則為孤君，雖美玉不足。"),

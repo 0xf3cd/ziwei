@@ -10,8 +10,8 @@
 ### 新增
 
 - 卷一《诸星问答论》增加昌曲、流年昌曲、辅弼魁钺、禄存、天马、四化与羊陀火铃等十八节的33条记录，总计71条。
-  流年昌曲及四化含义可独立查询；魁钺和总论按多概念共用条目，条件与例外随记录保留，
-  全部不默认展示。用法见[四化、年度与共享总论](knowledge.md#读取四化年度与共享总论)。
+  流年昌曲及四化含义可独立查询；魁钺和总论按多概念共用条目，条件与例外随记录保留。
+  用法见[四化、年度与共享总论](knowledge.md#读取四化年度与共享总论)。
 - 知识目录支持主题阅读、正文及原引检索、选中条目连同出处读取，以及前端可编码的五类完整记录。
   条件、例外、待决状态和来源谱系随记录保留；增加“年支天空”知识概念，不增加安星实现。
   用法见[多源读取示例](knowledge.md#阅读主题与检索正文)和[中文入口](knowledge.md#中文入口)。
@@ -23,6 +23,11 @@
 
 ### 兼容变化
 
+- `KnowledgeEntry`移除`show_by_default`、`recheck`和`tracking_url`，`RuleVariant`移除`tracking_url`。
+  `Catalog.to_dict()`不再导出这些字段，`search_entries()`也不再检索复核事项。
+  调用`filter_entries()`或`search_entries()`时请删去`show_by_default`，由调用方决定展示哪些条目。
+  `premise_status`只说明前提是否明确。安星与口径的待核事项见[#43](https://github.com/0xf3cd/ziwei/issues/43)，
+  卷一解释的纸本核对见[#11](https://github.com/0xf3cd/ziwei/issues/11)。
 - 宫名主成员改为`FUQI = "夫妻"`、`JIAOYOU = "交友"`，文本与JSON采用新值，官禄保持不变。
   旧拼音成员`QIQIE`、`NUPU`及中文`妻妾`、`奴仆`、`仆役`保留别名；用旧中文字符串构造枚举会失败。
 - 移除`ziwei.render.render_svg()`，`doushu.render`中的同名入口随之移除。需要图形盘面时，

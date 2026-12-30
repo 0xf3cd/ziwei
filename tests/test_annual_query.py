@@ -274,7 +274,7 @@ from ziwei.sihua import SihuaVariant
 from ziwei.knowledge import load_catalog
 assert liunian_sihua(2030, variant=SihuaVariant.王亭之讲义转录).ke.value == '天府'
 assert liunian_palace_dizhi(2025, PalaceName.夫妻).value == '卯'
-assert load_catalog().get('entry.liunian.twelve-palaces').show_by_default is False
+assert load_catalog().references('entry.liunian.twelve-palaces')
 assert 'ziwei.birth' not in sys.modules and 'ziwei.calendar' not in sys.modules
 assert not any(name.startswith('celestial_calendar') for name in sys.modules)
 """
@@ -300,7 +300,6 @@ def test_annual_rules_have_separate_knowledge_and_reproducible_sources(
   rule, entry = catalog.get(rule_id), catalog.get(entry_id)
   assert isinstance(rule, RuleVariant) and rule.implementation == implementation
   assert isinstance(entry, KnowledgeEntry) and entry.variant_ids == (rule_id,)
-  assert entry.show_by_default is False and entry.recheck
   references = catalog.references(rule_id)
   assert len(references) >= 7
   for citation in references:

@@ -1,4 +1,4 @@
-"""知识记录的值类型；来源核验、前提与展示资格各有自己的状态。"""
+"""知识记录的值类型；来源核验、条目前提与整理进度分别记录。"""
 
 from __future__ import annotations
 
@@ -183,7 +183,6 @@ class RuleVariant:
   definition: str
   scope: str
   concept_ids: tuple[str, ...]
-  tracking_url: str
   aliases: tuple[str, ...] = ()
   school_ids: tuple[str, ...] = ()
   conditions: tuple[str, ...] = ()
@@ -194,7 +193,6 @@ class RuleVariant:
     _identifier(self.id, "variant")
     for value in (self.name, self.definition, self.scope):
       _text(value, "变体说明")
-    _url(self.tracking_url)
     for name, prefix in (("concept_ids", "concept"), ("school_ids", "concept")):
       object.__setattr__(self, name, _strings(getattr(self, name), name, prefix))
     if not self.concept_ids:
@@ -271,7 +269,7 @@ class Citation:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class KnowledgeEntry:
-  """整理者的有条件陈述；逐字引文放Citation，show_by_default显式指定默认展示资格。"""
+  """整理者的陈述及其前提、例外和限度。逐字引文见关联的Citation。"""
 
   id: str
   statement: str
@@ -280,13 +278,10 @@ class KnowledgeEntry:
   citation_ids: tuple[str, ...]
   premises: tuple[str, ...]
   premise_status: PremiseStatus
-  show_by_default: bool
   curation: CurationStatus
   limits: str
   exceptions: tuple[str, ...] = ()
   alternatives: tuple[str, ...] = ()
-  recheck: str = ""
-  tracking_url: str = ""
 
   def __post_init__(self) -> None:
     _identifier(self.id, "entry")
@@ -297,8 +292,6 @@ class KnowledgeEntry:
       (self.curation, CurationStatus),
     ):
       _enum(value, expected)
-    if type(self.show_by_default) is not bool:
-      raise TypeError("show_by_default须为bool")
     for name, prefix in (
       ("concept_ids", "concept"),
       ("variant_ids", "variant"),
@@ -311,16 +304,3 @@ class KnowledgeEntry:
       raise ValueError("条目须有概念与显式前提")
     if len(self.alternatives) == 1:
       raise ValueError("并列读法至少两种")
-    if not isinstance(self.recheck, str) or not isinstance(self.tracking_url, str):
-      raise TypeError("翻案条件与跟踪URL须为字符串")
-    if self.tracking_url:
-      _url(self.tracking_url)
-    if self.show_by_default:
-      if (
-        self.premise_status is not PremiseStatus.COMPLETE
-        or self.curation is not CurationStatus.CURATED
-      ):
-        raise ValueError("默认展示须前提明确且完成整理")
-    else:
-      _text(self.recheck, "翻案条件")
-      _url(self.tracking_url)

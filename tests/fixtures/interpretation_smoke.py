@@ -45,8 +45,8 @@ for name in (
 ):
   (concept,) = catalog.find(name)
   entries = catalog.filter_entries(concept_id=concept.id, source_id=sources[0].id)
-  if len(entries) != 2 or any(entry.show_by_default for entry in entries):
-    raise ValueError("Interpretation entries or default display changed")
+  if len(entries) != 2 or any(not entry.premises or not entry.citation_ids for entry in entries):
+    raise ValueError("Interpretation entries, premises or citations missing")
   checked.append(concept.id)
 if any(
   name == "celestial_calendar" or name.startswith("celestial_calendar.") for name in sys.modules
